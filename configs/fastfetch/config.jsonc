@@ -1,0 +1,129 @@
+{
+    "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+    "logo": {
+        "type": "auto",
+        "color": {
+            "1": "#ff8ad8",
+            "2": "#c792ea"
+        }
+    },
+    "display": {
+        "separator": ": ",
+        "color": {
+            "keys": "#ff8ad8",
+            "title": "#c792ea",
+            "separator": "#c792ea",
+            "output": "#f3e3ff"
+        }
+    },
+    "modules": [
+        "title",
+        "separator",
+        {
+            "type": "os",
+            "key": "OWOS"
+        },
+        {
+            "type": "host",
+            "key": "Howst"
+        },
+        {
+            "type": "kernel",
+            "key": "Kewnel"
+        },
+        {
+            "type": "uptime",
+            "key": "Uptime uwu"
+        },
+        {
+            "type": "packages",
+            "combined": true,
+            "key": "Packages uwu"
+        },
+        {
+            "type": "shell",
+            "key": "Sheww"
+        },
+        {
+            "type": "display",
+            "key": "Dispway ({name})"
+        },
+        {
+            "type": "de",
+            "key": "DE uwu"
+        },
+        {
+            "type": "wm",
+            "key": "Window Managew"
+        },
+        {
+            "type": "wmtheme",
+            "key": "WM Theme uwu"
+        },
+        {
+            "type": "theme",
+            "key": "Theme uwu"
+        },
+        {
+            "type": "icons",
+            "key": "Icons uwu"
+        },
+        {
+            "type": "font",
+            "key": "Font uwu"
+        },
+        {
+            "type": "cursor",
+            "key": "Cusow"
+        },
+        {
+            "type": "terminal",
+            "key": "Towminaw"
+        },
+        {
+            "type": "terminalfont",
+            "key": "Towminaw Font"
+        },
+        {
+            "type": "cpu",
+            "key": "CPU uwu"
+        },
+        {
+            "type": "gpu",
+            "key": "GPU uwu"
+        },
+        {
+            "type": "memory",
+            "key": "Memowy"
+        },
+        {
+            "type": "swap",
+            "key": "Swap uwu"
+        },
+        {
+            "type": "disk",
+            "key": "Disk uwu ({mountpoint})"
+        },
+        {
+            "type": "localip",
+            "key": "Wocaw IP ({ifname})"
+        },
+        {
+            "type": "battery",
+            "key": "Battery uwu"
+        },
+        {
+            "type": "poweradapter",
+            "key": "Powew Adaptew"
+        },
+        {
+            "type": "locale",
+            "key": "Wocaw"
+        },
+        "break",
+        {
+            "type": "colors",
+            "key": "Cowows"
+        }
+    ]
+}

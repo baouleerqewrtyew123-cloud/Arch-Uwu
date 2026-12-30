@@ -1,0 +1,8 @@
+show=drun
+width=560
+height=420
+location=center
+prompt=Запуск...
+allow_images=true
+image_size=28
+insensitive=false
