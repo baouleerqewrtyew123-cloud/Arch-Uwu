@@ -1,0 +1,214 @@
+/* Pink/purple Firefox UI matching the Hyprland/kitty theme */
+
+@namespace url("http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul");
+
+:root {
+  --theme-bg: #1b1320;
+  --theme-bg-soft: #24182b;
+  --theme-bg-hover: #33203d;
+  --theme-border: #5c3555;
+  --theme-pink: #ff8ad8;
+  --theme-purple: #c792ea;
+  --theme-text: #f3e6f1;
+  --theme-muted: #b9a5b8;
+
+  --lwt-accent-color: #1b1320 !important;
+  --lwt-text-color: #f3e6f1 !important;
+  --toolbar-bgcolor: #24182b !important;
+  --toolbar-color: #f3e6f1 !important;
+  --toolbarbutton-icon-fill: #f3e6f1 !important;
+  --toolbarbutton-hover-background: #33203d !important;
+  --toolbarbutton-active-background: #4a2b4c !important;
+  --lwt-toolbarbutton-hover-background: #33203d !important;
+  --lwt-toolbarbutton-active-background: #4a2b4c !important;
+  --tab-selected-bgcolor: #33203d !important;
+  --tab-selected-textcolor: #ff8ad8 !important;
+  --tab-selected-bgimage: none !important;
+  --tab-border-radius: 10px !important;
+  --arrowpanel-background: #24182b !important;
+  --arrowpanel-color: #f3e6f1 !important;
+  --arrowpanel-border-color: #5c3555 !important;
+  --arrowpanel-dimmed: #33203d !important;
+  --focus-outline-color: #ff8ad8 !important;
+  --autocomplete-popup-background: #24182b !important;
+  --autocomplete-popup-color: #f3e6f1 !important;
+  --autocomplete-popup-highlight-background: #5c3555 !important;
+  --autocomplete-popup-highlight-color: #fff0fb !important;
+  --sidebar-background-color: #1b1320 !important;
+  --sidebar-text-color: #f3e6f1 !important;
+  --chrome-content-separator-color: #5c3555 !important;
+  --panel-separator-color: #3a2744 !important;
+  --urlbarView-highlight-background: #5c3555 !important;
+  --urlbarView-highlight-color: #fff0fb !important;
+}
+
+#main-window {
+  background-color: #1b1320 !important;
+}
+
+#navigator-toolbox {
+  background: #1b1320 !important;
+  border-bottom: 1px solid #5c3555 !important;
+}
+
+#TabsToolbar {
+  background: transparent !important;
+}
+
+#nav-bar {
+  background: #24182b !important;
+  border-top: 1px solid #3a2744 !important;
+  border-bottom: 1px solid #3a2744 !important;
+  box-shadow: none !important;
+}
+
+#PersonalToolbar {
+  background: #1b1320 !important;
+  border-bottom: 1px solid #3a2744 !important;
+}
+
+/* Tabs */
+#TabsToolbar-customization-target {
+  padding: 4px 6px 0 !important;
+}
+
+.tab-background {
+  border-radius: 10px 10px 0 0 !important;
+  background: transparent !important;
+  border: 1px solid transparent !important;
+  box-shadow: none !important;
+}
+
+.tabbrowser-tab:hover .tab-background {
+  background: #2a1f30 !important;
+}
+
+.tabbrowser-tab[selected] .tab-background {
+  background: linear-gradient(135deg, rgba(255, 138, 216, 0.24), rgba(199, 146, 234, 0.16)) !important;
+  border-color: #ff8ad8 !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 138, 216, 0.2) !important;
+}
+
+.tab-label {
+  color: #d9c7d6 !important;
+}
+
+.tabbrowser-tab[selected] .tab-label {
+  color: #ff8ad8 !important;
+  font-weight: 600 !important;
+}
+
+.tab-close-button {
+  fill: #c792ea !important;
+  opacity: 0.8 !important;
+}
+
+.tab-close-button:hover {
+  background-color: #5c3555 !important;
+  fill: #fff0fb !important;
+  opacity: 1 !important;
+}
+
+.tabbrowser-tab::after,
+.tabbrowser-tab::before {
+  display: none !important;
+}
+
+/* URL / search bar */
+#urlbar-background,
+#searchbar {
+  background: #1b1320 !important;
+  border: 1px solid #5c3555 !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+}
+
+#urlbar[focused="true"] > #urlbar-background,
+#searchbar:focus-within {
+  border-color: #ff8ad8 !important;
+  box-shadow: 0 0 0 1px rgba(255, 138, 216, 0.3) !important;
+}
+
+#urlbar-input,
+.searchbar-textbox {
+  color: #f3e6f1 !important;
+}
+
+#urlbar-input::placeholder {
+  color: #9b859d !important;
+}
+
+#identity-box,
+#tracking-protection-icon-container,
+#page-action-buttons {
+  color: #c792ea !important;
+}
+
+#urlbar-go-button,
+#urlbar-reload-button,
+#urlbar-stop-button {
+  color: #f3e6f1 !important;
+}
+
+.urlbarView-row[selected],
+.urlbarView-row:hover {
+  background: #33203d !important;
+}
+
+.urlbarView-url {
+  color: #c792ea !important;
+}
+
+.urlbarView-title-separator {
+  color: #7a4a6e !important;
+}
+
+/* Menus, panels, context menus */
+menupopup,
+panel,
+panelview,
+#context-navigation,
+.panel-subview-body {
+  --panel-background: #24182b !important;
+  --panel-color: #f3e6f1 !important;
+  --panel-border-color: #5c3555 !important;
+}
+
+menu,
+menuitem,
+.subviewbutton {
+  color: #f3e6f1 !important;
+}
+
+menuitem:hover,
+menu:hover,
+.subviewbutton:hover {
+  background-color: #5c3555 !important;
+  color: #fff0fb !important;
+}
+
+menuseparator {
+  border-color: #3a2744 !important;
+}
+
+/* Findbar, sidebar, misc */
+#findbar {
+  background: #24182b !important;
+  color: #f3e6f1 !important;
+  border-top: 1px solid #5c3555 !important;
+}
+
+#sidebar-box {
+  background: #1b1320 !important;
+}
+
+#statuspanel-label {
+  background: #24182b !important;
+  color: #f3e6f1 !important;
+  border-color: #5c3555 !important;
+}
+
+/* Scrollbars */
+* {
+  scrollbar-color: #7a4a6e #1b1320 !important;
+}

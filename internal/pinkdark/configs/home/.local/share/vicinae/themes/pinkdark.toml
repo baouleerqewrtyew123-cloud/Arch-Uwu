@@ -1,0 +1,101 @@
+# PinkDark — тема для Vicinae под палитру системы
+
+[meta]
+name = "PinkDark"
+description = "Pink/purple frosted glass theme matching the desktop"
+variant = "dark"
+inherits = "vicinae-dark"
+
+[colors.core]
+accent = "#ff8ad8"
+accent_foreground = "#1b1320"
+background = "#1b1320"
+foreground = "#f3e6f1"
+secondary_background = "#24182b"
+border = "#4b2c52"
+
+[colors.main_window]
+border = "#5c3555"
+footer = { background = "colors.core.secondary_background" }
+dim = { name = "#0b0710", opacity = 0.45 }
+
+[colors.settings_window]
+border = "#5c3555"
+
+[colors.accents]
+blue = "#89b4fa"
+green = "#a6e3a1"
+magenta = "#ff8ad8"
+orange = "#ffc59e"
+red = "#ff6b9d"
+yellow = "#f9e2af"
+cyan = "#89dceb"
+purple = "#c792ea"
+
+[colors.syntax]
+keyword = "#c792ea"
+control_flow = "#c792ea"
+function = "#ff8ad8"
+type = "#89dceb"
+string = "#a6e3a1"
+number = "#f9e2af"
+constant = "#d8a8ff"
+attribute = "#89b4fa"
+preprocessor = "#ff6b9d"
+special = "#ff8ad8"
+error = "#ff6b9d"
+comment = "#7a4a6e"
+heading = "#ff8ad8"
+emphasis = "#f9e2af"
+link = "#c792ea"
+link_target = "#89dceb"
+inline_code = "#a6e3a1"
+marker = "#89b4fa"
+
+[colors.shortcut]
+border = "#4b2c52"
+
+[colors.text]
+default = "#f3e6f1"
+muted = "#b9a5b8"
+danger = "#ff6b9d"
+success = "#a6e3a1"
+placeholder = "#7a4a6e"
+selection = { background = "#ff8ad8", foreground = "#1b1320" }
+
+[colors.text.links]
+default = "#c792ea"
+visited = "#d8a8ff"
+
+[colors.input]
+border = "#3a2745"
+border_focus = "#ff8ad8"
+border_error = "#ff6b9d"
+
+[colors.button.primary]
+background = "#2a1f30"
+foreground = "#f3e6f1"
+hover = { background = "#3a2745" }
+focus = { outline = "#ff8ad8" }
+
+[colors.list.item.hover]
+foreground = "#fff0fb"
+secondary_foreground = "#d9c7d6"
+
+[colors.list.item.selection]
+background = "#5c3555"
+foreground = "#fff0fb"
+secondary_background = "#5c3555"
+secondary_foreground = "#f3e6f1"
+
+[colors.grid.item]
+background = "#24182b"
+hover = { outline = "#ff8ad8" }
+selection = { outline = "#ff8ad8" }
+
+[colors.scrollbars]
+background = "#3a2745"
+
+[colors.loading]
+bar = "#ff8ad8"
+spinner = "#c792ea"

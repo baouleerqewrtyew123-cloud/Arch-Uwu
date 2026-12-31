@@ -6,7 +6,7 @@ import "testing"
 
 func TestBoxLinesAreAllTheSameWidth(t *testing.T) {
 	for _, title := range []string{"", "Menu", "A very long title that must be truncated to fit the box width ok"} {
-		lines := box(title, []string{"x", paint(mocha.Red, "colored"), "界界"}, 30, mocha.Lavender)
+		lines := box(title, []string{"x", paint(pink.Red, "colored"), "界界"}, 30, pink.Lavender)
 		for i, l := range lines {
 			if w := visibleWidth(l); w != 30 {
 				t.Errorf("title %q line %d has width %d, want 30", title, i, w)
@@ -16,7 +16,7 @@ func TestBoxLinesAreAllTheSameWidth(t *testing.T) {
 }
 
 func TestPadAndTruncateIgnoreANSI(t *testing.T) {
-	s := paint(mocha.Red, "hello")
+	s := paint(pink.Red, "hello")
 	if visibleWidth(s) != 5 {
 		t.Fatalf("visibleWidth = %d", visibleWidth(s))
 	}

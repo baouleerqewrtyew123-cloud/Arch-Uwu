@@ -1,71 +1,129 @@
-// Package registry is the ONE place where modules are wired in.
+// Package registry is the ONE place where PinkDark modules and Applications
+// entries are wired in.
 //
-// Adding a module = implement module.Module in internal/modules/<name> and
-// add it to All below. The TUI, the Femboyness calculator, Apply Full Rice,
-// backups and Restore Defaults pick it up automatically.
+// Config groups cover the desktop itself: Hyprland, Kitty, Fish, Fastfetch,
+// Waybar, Wofi, Neovim, Firefox, GTK, KDE/Qt and Kvantum. The Applications
+// list adds the user's daily programs with install/remove actions and their
+// PinkDark modules (SDDM theme, opencode, Neovim, Firefox, Zen Browser).
 package registry
 
 import (
-	"os/exec"
-
+	"github.com/arch-uwu/arch-uwu/internal/apps"
 	"github.com/arch-uwu/arch-uwu/internal/module"
-	"github.com/arch-uwu/arch-uwu/internal/modules/apps"
-	"github.com/arch-uwu/arch-uwu/internal/modules/desktop"
-	"github.com/arch-uwu/arch-uwu/internal/modules/fastfetch"
-	"github.com/arch-uwu/arch-uwu/internal/modules/fish"
-	"github.com/arch-uwu/arch-uwu/internal/modules/hyprland"
-	"github.com/arch-uwu/arch-uwu/internal/modules/kitty"
-	"github.com/arch-uwu/arch-uwu/internal/modules/rofi"
-	"github.com/arch-uwu/arch-uwu/internal/modules/themed"
-	"github.com/arch-uwu/arch-uwu/internal/modules/waybar"
-	"github.com/arch-uwu/arch-uwu/internal/palette"
+	"github.com/arch-uwu/arch-uwu/internal/pinkdark"
 )
 
-// Registry holds every implemented module.
+// Group is one menu section of related config modules.
+type Group struct {
+	ID      string
+	Title   string
+	Sub     string
+	Modules []module.Module
+}
+
+// Registry holds every module, grouped for the TUI, and the Applications list.
 type Registry struct {
-	All      []module.Module
-	Hyprland *hyprland.Module // concrete type, for the dedicated settings screen
-	Themed   []*themed.Module // terminal / bar / launcher modules (kitty, fish, fastfetch, waybar, rofi)
-	Apps     []*themed.Module // application themes
-	Desktop  []*themed.Module // GTK/Qt, Hyprlock, SwayNC, wlogout, dock, Swappy
-	Cursor   *themed.Module   // cursor theme + size (GTK, Qt/Xwayland env, Hyprland)
-	Wall     *desktop.Wallpaper
-	Sounds   *desktop.Sounds
-	SDDM     *desktop.SDDM // login screen, the only module that needs sudo
-	PresetID string        // preset the Themed modules will apply
+	All    []module.Module
+	Groups []Group
+	Apps   []*apps.Entry
 }
 
-// SetPreset selects the preset for all Themed modules.
-func (r *Registry) SetPreset(id string) {
-	r.PresetID = id
-	for _, m := range r.all() {
-		m.SetPreset(id)
-	}
-	r.SDDM.SetPreset(id)
-}
-
-// New builds the registry. Modules load their applied settings from disk.
+// New builds the registry with fresh module instances.
 func New() *Registry {
-	h := hyprland.New()
-	th := []*themed.Module{kitty.New(), fish.New(), fastfetch.New(), waybar.New(), rofi.New()}
-	r := &Registry{Hyprland: h, Themed: th, Apps: apps.All(), Desktop: desktop.All()}
-	r.Cursor, r.Wall, r.Sounds, r.SDDM = desktop.Cursor(), desktop.NewWallpaper(), desktop.NewSounds(), desktop.NewSDDM()
-	r.Cursor.LoadOpts()
-	r.All = append(r.All, h, r.Cursor, r.Wall, r.Sounds, r.SDDM)
-	for _, m := range r.all() {
-		r.All = append(r.All, m)
-		m.LoadOpts() // show what is really applied, not defaults
-	}
-	start := palette.Default().ID
-	if id := h.Preset(); id != "" {
-		start = id
-	}
-	r.SetPreset(start)
-	return r
-}
+	hypr := pinkdark.Hyprland()
+	cursor := pinkdark.Cursor()
+	wallpaper := pinkdark.Wallpaper()
+	kitty := pinkdark.Kitty()
+	fish := pinkdark.Fish()
+	fastfetch := pinkdark.Fastfetch()
+	waybar := pinkdark.Waybar()
+	wofi := pinkdark.Wofi()
+	nvim := pinkdark.Neovim()
+	firefox := pinkdark.Firefox()
+	yazi := pinkdark.Yazi()
+	gtk := pinkdark.GTK()
+	kde := pinkdark.KDE()
+	kvantum := pinkdark.Kvantum()
+	opencode := pinkdark.OpenCode()
+	vicinae := pinkdark.Vicinae()
+	sddm := pinkdark.SDDM()
+	zen := pinkdark.Zen()
 
-func (r *Registry) all() []*themed.Module {
-	return append(append(append([]*themed.Module{}, r.Themed...), r.Apps...), r.Desktop...)
+	groups := []Group{
+		{
+			ID: "desktop", Title: "Desktop Customization",
+			Sub: "Hyprland · Cursor · Wallpaper",
+			Modules: []module.Module{
+				hypr,
+				cursor,
+				wallpaper,
+			},
+		},
+		{
+			ID: "terminal", Title: "Terminal / Bar / Launcher",
+			Sub: "Kitty · Fish · Fastfetch · Waybar · Wofi · Vicinae",
+			Modules: []module.Module{
+				kitty,
+				fish,
+				fastfetch,
+				waybar,
+				wofi,
+				vicinae,
+			},
+		},
+		{
+			ID: "apps", Title: "Application Themes",
+			Sub: "Neovim · Firefox · Yazi",
+			Modules: []module.Module{
+				nvim,
+				firefox,
+				yazi,
+			},
+		},
+		{
+			ID: "gtkqt", Title: "GTK / Qt Appearance",
+			Sub: "GTK · KDE / Qt · Kvantum",
+			Modules: []module.Module{
+				gtk,
+				kde,
+				kvantum,
+			},
+		},
+	}
+
+	// Bootstrap the AUR helper without an AUR helper (git + makepkg).
+	yayCmd := []string{"sh", "-c", `tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT; git clone --depth=1 https://aur.archlinux.org/yay.git "$tmp/yay" && (cd "$tmp/yay" && makepkg -si --noconfirm)`}
+
+	appList := []*apps.Entry{
+		{ID: "yay", Name: "Yay (AUR helper)", Desc: "Build and install the yay AUR helper", Pkg: "yay", Cmd: yayCmd, Theme: "—"},
+		{ID: "kio-admin", Name: "KIO Admin", Desc: "Open Dolphin / file manager as administrator", Pkg: "kio-admin", Theme: "—"},
+		{ID: "yazi", Name: "Yazi", Desc: "Terminal file manager with PinkDark theme", Pkg: "yazi", Theme: "PinkDark", Modules: []module.Module{yazi}},
+		{ID: "ark", Name: "Ark", Desc: "KDE archive manager", Pkg: "ark", Theme: "Qt / KDE"},
+		{ID: "wget", Name: "Wget", Desc: "Command-line downloader", Pkg: "wget", Theme: "—"},
+		{ID: "gh", Name: "GitHub CLI (gh)", Desc: "GitHub CLI", Pkg: "github-cli", Theme: "—"},
+		{ID: "go", Name: "Go", Desc: "Go toolchain", Pkg: "go", Theme: "—"},
+		{ID: "python", Name: "Python", Desc: "Python 3", Pkg: "python", Theme: "—"},
+		{ID: "vicinae", Name: "Vicinae", Desc: "Launcher opened by the Arch button on Waybar", Pkg: "vicinae-bin", AUR: true, Theme: "PinkDark", Modules: []module.Module{vicinae}},
+		{ID: "hyprpaper", Name: "Hyprpaper", Desc: "Wallpaper daemon for Hyprland", Pkg: "hyprpaper", Theme: "PinkDark", Modules: []module.Module{wallpaper}},
+		{ID: "sddm", Name: "SDDM Theme", Desc: "SDDM + Silent theme with PinkDark config", Pkg: "sddm-silent-theme", NeedPkgs: []string{"sddm"}, ExtraPkgs: []string{"sddm"}, AUR: true, Theme: "PinkDark", Modules: []module.Module{sddm}},
+		{ID: "telegram", Name: "Telegram", Desc: "Telegram Desktop", Pkg: "telegram-desktop", Theme: "Qt / KDE"},
+		{ID: "discord", Name: "Discord", Desc: "Discord", Pkg: "discord", Theme: "GTK"},
+		{ID: "keepassxc", Name: "KeePassXC", Desc: "KeePassXC password manager", Pkg: "keepassxc", Theme: "Qt / KDE"},
+		{ID: "opencode", Name: "opencode", Desc: "opencode AI coding agent", Pkg: "opencode", Theme: "PinkDark", Modules: []module.Module{opencode}},
+		{ID: "nvim", Name: "Neovim", Desc: "Neovim + LazyVim", Pkg: "neovim", Theme: "PinkDark", Modules: []module.Module{nvim}},
+		{ID: "firefox", Name: "Firefox", Desc: "Firefox", Pkg: "firefox", Theme: "PinkDark", Modules: []module.Module{firefox}},
+		{ID: "zen", Name: "Zen Browser", Desc: "Zen Browser (AUR)", Pkg: "zen-browser-bin", AUR: true, Theme: "PinkDark", Modules: []module.Module{zen}},
+		{ID: "remove-vim", Name: "Remove Vim", Desc: "Remove vim before using Neovim", Pkg: "vim", Kind: apps.KindRemove, Theme: "—"},
+	}
+
+	r := &Registry{Groups: groups, Apps: appList}
+	for _, g := range groups {
+		r.All = append(r.All, g.Modules...)
+	}
+	// App-only modules (not part of the four config groups) still count for
+	// Femboyness and Apply Full PinkDark.
+	r.All = append(r.All, opencode, sddm, zen)
+	return r
 }
 
 // Paths returns every file any module may touch (for manual backups).
@@ -77,26 +135,12 @@ func (r *Registry) Paths() []string {
 	return out
 }
 
-// App is a program arch-uwu knows about, shown on the status panel.
-type App struct {
-	Name  string
-	Bin   string
-}
-
-// Apps are detected (never installed) and listed on the home screen.
-// Theming for them is NOT implemented unless a module exists for it.
-var Apps = []App{
-	{"waybar", "waybar"}, {"fish", "fish"}, {"kitty", "kitty"},
-	{"fastfetch", "fastfetch"}, {"nvim", "nvim"}, {"firefox", "firefox"},
-	{"btop", "btop"}, {"yazi", "yazi"}, {"cava", "cava"},
-	{"eza", "eza"}, {"bat", "bat"}, {"tmux", "tmux"},
-	{"rofi", "rofi"}, {"swaync", "swaync"}, {"hyprlock", "hyprlock"},
-	{"hypridle", "hypridle"}, {"wlogout", "wlogout"}, {"swww", "swww"},
-	{"hyprsunset", "hyprsunset"}, {"grim", "grim"}, {"slurp", "slurp"},
-}
-
-// Installed reports whether the program is in PATH.
-func (a App) Installed() bool {
-	_, err := exec.LookPath(a.Bin)
-	return err == nil
+// Group returns the modules of the named group (nil if unknown).
+func (r *Registry) Group(id string) []module.Module {
+	for _, g := range r.Groups {
+		if g.ID == id {
+			return g.Modules
+		}
+	}
+	return nil
 }

@@ -1,289 +1,190 @@
-<div align="center">
+# arch-uwu — PinkDark
 
-**Русский** · [English](README.md)
+TUI-приложение для уже установленного Arch Linux (+ Hyprland), которое
+применяет **твои собственные PinkDark-конфиги** (тёмно-розовая тема
+`#1b1320` / `#ff8ad8` / `#c792ea`) и ничего кроме них.
 
-</div>
+## Что это за версия
 
-<div align="center">
-  <img src="assets/hero-ru.svg" width="100%" alt="arch-uwu — движок Arch Linux Hyprland rice в стиле Catppuccin Mocha Lavender">
-</div>
+Проект переделан под конкретную систему:
 
-<p align="center">
-  <img src="https://img.shields.io/badge/GO-1.24%2B%20%C2%B7%20stdlib%20only-171013?style=for-the-badge&logo=go&logoColor=f5e6e9" alt="Go 1.24+ · stdlib only">
-  <img src="https://img.shields.io/badge/LINUX-Arch-171013?style=for-the-badge&logo=archlinux&logoColor=f5e6e9" alt="Linux · Arch">
-  <img src="https://img.shields.io/badge/TUI-171013?style=for-the-badge&logo=windowsterminal&logoColor=f5e6e9" alt="TUI">
-  <img src="https://img.shields.io/badge/VERSION-0.6.0-171013?style=for-the-badge&logo=git&logoColor=f5e6e9" alt="Версия 0.6.0">
-  <img src="https://img.shields.io/badge/LICENSE-GPL--3.0--or--later-171013?style=for-the-badge&logo=opensourceinitiative&logoColor=f5e6e9" alt="Лицензия GPL-3.0-or-later">
-</p>
+- Убраны Catppuccin-пресеты и все модули для софта, которого нет в системе:
+  Discord, Telegram, KeePassXC, Zen Browser, btop, yazi, cava, eza, bat,
+  tmux, pipes.sh, cbonsai, hyfetch, rofi, hyprlock, hypridle, hyprsunset,
+  swaync, wlogout, nwg-dock-hyprland, swappy, swww, звуки, анимации и т.п.
+- Добавлены PinkDark-курсор (hyprcursor + Xcursor), три PinkDark-обои и
+  модуль Wallpaper (hyprpaper), а также шкала Femboyness до **1000**.
+- Единственный пресет — **PinkDark** (палитра лежит в `internal/palette`).
+- Модули больше ничего не генерируют «в стиле» темы: они применяют ровно
+  твои файлы, встроенные в бинарник (`internal/pinkdark/configs/`).
+- **Fastfetch** больше не подменяется на cat-конфиг. При открытии терминала
+  работает твой `~/.config/fastfetch/config.jsonc`. Старые
+  `arch-uwu.jsonc`, `arch-uwu-logo.txt` и `~/.config/fish/conf.d/arch-uwu.fish`
+  (который запускал котика) удаляются при применении Fish/Fastfetch.
 
-<div align="center">
-  <img src="assets/divider.svg" width="100%" alt="">
-</div>
-
-**TUI, который превращает уже установленный Arch Linux в цельный Catppuccin Mocha (Lavender) rice.**
-
-`arch-uwu` — движок rice для десктопов на Hyprland. Вы запускаете его, выбираете пресет темы и то, что нужно оформить, смотрите точный список файлов, которые изменятся, подтверждаете — и терминал, панель, лаунчер, GTK/Qt-приложения, обои, курсор, звуки, анимации и экран входа оказываются в одной пастельной палитре.
-
-Само TUI — это **не** пакетный менеджер, не установщик и не оптимизатор системы: оно никогда не устанавливает и не удаляет программы и никогда не трогает конфиги без бэкапа и автоматического отката. Для свежего десктопа на Hyprland есть отдельный опциональный установочный скрипт [`install.sh`](install.sh) (см. ниже).
-
-> Проект немножко шуточный: он измеряет ваш процент **Femboyness**, кидается `uwu`-мемами и приносит ASCII-кота. Все шутки отключаются флагом `-no-humor`. Шутки никогда не мешают настоящей работе.
-
-<div align="center">
-  <img src="assets/divider.svg" width="100%" alt="">
-</div>
-
-## 📥 Скачать и быстрый старт
-
-Готового бинарника пока нет — arch-uwu это одна Go-программа **без внешних зависимостей**, поэтому собирается за секунды (Go 1.24+; только Linux, TUI под `//go:build linux`).
+## Сборка и запуск
 
 ```bash
-git clone https://github.com/baouleerqewrtyew123-cloud/Arch-Uwu.git
-cd Arch-Uwu
 go build -o arch-uwu ./cmd/arch-uwu
-./arch-uwu
+./arch-uwu              # интерактивный TUI
+./arch-uwu -status      # оценка Femboyness и проверки (только чтение)
+./arch-uwu -no-humor    # без шуток
+./arch-uwu -version
 ```
 
-Или скачайте репозиторий ZIP-архивом через зелёную кнопку **Code** на GitHub и запустите `go build` в распакованной папке.
+`install.sh` (необязательно) доустанавливает только базовые пакеты для
+Hyprland-десктопа: `kitty`, `fish`, `waybar`, `wofi`, `fastfetch`, `neovim`,
+`firefox`, `hyprpaper`, `wl-clipboard`, `xdg-desktop-portal*`. Он ничего не ставит из
+Discord/Telegram/Zen Browser и не перезаписывает конфиги — их применяет
+`./arch-uwu`.
 
-**Требования:** уже установленный Arch Linux с сессией Hyprland (или хотя бы приложения, которые хотите оформить, в `$PATH`), Go 1.24+, терминал минимум **80×24**, а `python3` — только если хотите прогнать smoke-тест.
+## Что применяется (18 модулей)
 
-### 🚀 Установочный скрипт (`install.sh`)
+| Меню | Модуль | Файлы |
+|---|---|---|
+| Desktop Customization | **Hyprland** | `~/.config/hypr/hyprland.lua` |
+| | **Cursor** | `~/.local/share/icons/PinkDark/` (manifest.hl, hyprcursors/*.hlc, cursors/*) |
+| | **Wallpaper** | `~/.local/share/arch-uwu/wallpapers/pinkdark-{aurora,neko,grid}.png`, `~/.config/hypr/hyprpaper.conf` |
+| Terminal / Bar / Launcher | **Kitty** | `~/.config/kitty/kitty.conf` |
+| | **Fish** | `~/.config/fish/config.fish`, `conf.d/pink.fish`, `conf.d/aliases.fish` |
+| | **Fastfetch** | `~/.config/fastfetch/config.jsonc` |
+| | **Waybar** | `~/.config/waybar/config.jsonc`, `style.css` |
+| | **Wofi** | `~/.config/wofi/config`, `style.css` |
+| Application Themes | **Neovim** | `~/.config/nvim/init.lua`, `lua/config/{lazy,keymaps,options,autocmds}.lua`, `lua/plugins/{theme,ui}.lua` |
+| | **Firefox** | `<профиль>/user.js`, `chrome/userChrome.css`, `chrome/userContent.css` |
+| | **Yazi** | `~/.config/yazi/theme.toml`, `~/.config/yazi/yazi.toml` |
+| GTK / Qt Appearance | **GTK** | `~/.config/gtk-3.0/{settings.ini,gtk.css,colors.css}`, `gtk-4.0/*`, `~/.gtkrc-2.0` |
+| | **KDE / Qt** | `~/.config/kdeglobals`, `~/.local/share/color-schemes/PinkDark.colors`, `~/.config/environment.d/50-pinkdark.conf` |
+| | **Kvantum** | `~/.config/Kvantum/kvantum.kvconfig`, `PinkDark/PinkDark.kvconfig`, `PinkDark/PinkDark.svg` |
+| Applications | **opencode** | `~/.config/opencode/cli.json`, `themes/pinkdark.json` |
+| | **Vicinae** | `~/.config/vicinae/settings.json`, `~/.local/share/vicinae/themes/pinkdark.toml` |
+| | **Zen Browser** | `<zen-профиль>/user.js`, `chrome/userChrome.css`, `chrome/userContent.css` |
+| | **SDDM Theme** | `/usr/share/sddm/themes/silent/configs/pinkdark.conf`, `metadata.desktop`, `/etc/sddm.conf.d/10-silent.conf` (через sudo) |
 
-Запускайте **в терминале внутри сессии Hyprland** от обычного пользователя (не от root):
+## Вкладка Applications
 
-```bash
-git clone https://github.com/baouleerqewrtyew123-cloud/Arch-Uwu.git
-cd Arch-Uwu
-bash install.sh
-```
+Первый пункт меню — установка и удаление повседневных программ. Для каждой
+строки видно `installed` / `not installed`; `Enter` делает действие:
 
-Скрипт подготавливает готовый к работе десктоп Hyprland и спрашивает `sudo` один раз:
-
-- **Kitty** — ставит, а если она уже есть, предлагает обновить.
-- **Компоненты Hyprland** — `wl-clipboard`, `cliphist`, `xdg-desktop-portal` с бэкендами Hyprland и GTK, **Waybar** (статус-бар), `hyprpolkitagent` (агент аутентификации), **wofi** (лаунчер), `fish` и `fastfetch`.
-- **AUR-хелпер yay** — собирается и ставится из AUR, если его ещё нет.
-- **Приложения через pacman** — Discord, Telegram (`telegram-desktop`), KeePassXC, Firefox, opencode, Neovim (старый `vim` перед этим удаляется), Fastfetch и **Zen Browser** (`zen-browser-bin` из AUR через `yay`/`paru`/`makepkg`). Также ставится **`sddm-silent-theme`** через `yay -S sddm-silent-theme`, если пакета ещё нет.
-- **Fish** — становится shell по умолчанию, а в `~/.config/fish/config.fish` добавляется интерактивный блок с `fastfetch` внутри управляемого блока `# >>> arch-uwu >>>`.
-- **Звёздочки в sudo** — создаёт `/etc/sudoers.d/10_pwfeedback` с `Defaults pwfeedback`, чтобы пароль sudo отображался как `**`, а не пустым полем (проверяется через `visudo -cf`).
-- **Конфиги** — [`configs/fastfetch/config.jsonc`](configs/fastfetch/config.jsonc) (uwu-раскладка Fastfetch) записывается в `~/.config/fastfetch/config.jsonc`, туда же кладутся тёмно-розовые `config` и `style.css` для **wofi**. Существующие файлы сначала сохраняются как `<file>.bak.<timestamp>`.
-- **Котик-маскот** — печатает котика с мемными фразами на каждом шаге: радуется `(=^▽^=)` при успехе и плачет `(=T_T=)` при ошибках.
-
-В репозитории есть `PKGBUILD` для Arch, но его `url` и контрольная сумма — заглушки, и с `makepkg` он не проверялся: считайте его отправной точкой.
-
-> arch-uwu меняет ваши конфиги. Запустите его один раз, посмотрите, что он показывает в диалоге подтверждения, и убедитесь, что у вас есть собственные бэкапы. (Свои он тоже делает — см. «Бэкап и восстановление».)
-
-<div align="center">
-  <img src="assets/divider.svg" width="100%" alt="">
-</div>
-
-## 🕹️ Использование
-
-```
-arch-uwu              запустить интерактивный TUI
-arch-uwu -status      вывести разбивку Femboyness и выйти (только чтение, ничего не пишет)
-arch-uwu -no-humor    отключить все шутки
-arch-uwu -version     вывести версию
-```
-
-### TUI
-
-| Пункт меню | Что делает |
-|---|---|
-| 01 Desktop Customization | настройки Hyprland, живой предпросмотр, применить, удалить |
-| 02 Terminal / Bar / Launcher | Kitty, Fish, Fastfetch, Waybar, Rofi |
-| 03 Application Themes | 11 тем для приложений, выбор по приложению |
-| 04 GTK / Qt Appearance | GTK 3/4, Qt, Kvantum, Hyprlock, Hypridle, SwayNC, wlogout, док, Swappy, бинды скриншотов, Hyprsunset |
-| 05 Wallpapers | генерация / импорт обоев, переходы swww, таймер |
-| 06 Cursor, Sounds & Login | тема и размер курсора, звуки, тема экрана входа SDDM |
-| 07 Animation Settings | пресеты и регуляторы анимаций |
-| 08 Femboyness Breakdown | ваш счёт по категориям с непройденными проверками |
-| 09 Backup & Restore | список снимков, полное или файловое восстановление, именные бэкапы, Restore Defaults |
-| 10 Apply Full Rice | применить всё доступное разом |
-| 11 About | версия, статус, благодарности |
-| 12 Exit | |
-
-Клавиши: `↑↓` / `j k` / цифры для навигации (10–12 вводятся двумя клавишами), `Enter` — выбрать, `Esc` — назад, `q` — выход; мышь работает в меню и по строкам.
-
-### Категории Femboyness
-
-| Категория | Вес | Категория | Вес |
+| Программа | Пакет | Установка | PinkDark |
 |---|---|---|---|
-| Hyprland | 15 | Темы приложений | 15 |
-| Waybar | 10 | Экран входа / блокировки | 10 |
-| Терминал | 10 | Эффекты | 5 |
-| GTK / Qt | 10 | Целостность | 5 |
-| Обои | 10 | Курсор | 5 |
-| | | Звуки | 5 |
+| Yay (AUR helper) | `yay` | `git clone` AUR + `makepkg -si` | — |
+| KIO Admin | `kio-admin` | `sudo pacman -S --needed --noconfirm ...` | — (проводник Dolphin от администратора) |
+| Yazi | `yazi` | `sudo pacman -S --needed --noconfirm ...` | `theme.toml` + `yazi.toml` в стиле PinkDark |
+| Ark | `ark` | `sudo pacman -S --needed --noconfirm ...` | Qt / KDE |
+| Wget | `wget` | `sudo pacman -S --needed --noconfirm ...` | — |
+| GitHub CLI (gh) | `github-cli` | `sudo pacman -S --needed --noconfirm ...` | — |
+| Go | `go` | `sudo pacman -S --needed --noconfirm ...` | — |
+| Python | `python` | `sudo pacman -S --needed --noconfirm ...` | — |
+| Hyprpaper | `hyprpaper` | `sudo pacman -S --needed --noconfirm ...` | обои PinkDark + `~/.config/hypr/hyprpaper.conf` |
+| SDDM Theme | `sddm` + `sddm-silent-theme` (AUR) | `sudo pacman -S --needed --noconfirm sddm && yay -S --needed --noconfirm sddm-silent-theme` | `configs/pinkdark.conf` + `ConfigFile=configs/pinkdark.conf` + `/etc/sddm.conf.d/10-silent.conf` |
+| Telegram | `telegram-desktop` | `sudo pacman -S --needed --noconfirm ...` | цветовая схема Qt / KDE |
+| Discord | `discord` | `sudo pacman -S --needed --noconfirm ...` | GTK-тема (тёмная) |
+| KeePassXC | `keepassxc` | `sudo pacman -S --needed --noconfirm ...` | цветовая схема Qt / KDE |
+| opencode | `opencode` | `sudo pacman -S --needed --noconfirm ...` | `cli.json` + `themes/pinkdark.json` |
+| Vicinae | `vicinae-bin` (AUR) | `yay -S --needed --noconfirm ...` | `settings.json` + `themes/pinkdark.toml` |
+| Neovim | `neovim` | `sudo pacman -S --needed --noconfirm ...` | LazyVim + PinkDark colorscheme |
+| Firefox | `firefox` | `sudo pacman -S --needed --noconfirm ...` | `user.js` + `userChrome.css` + `userContent.css` |
+| Zen Browser | `zen-browser-bin` (AUR) | `yay -S --needed --noconfirm ...` | те же `user.js` / `userChrome.css` для Zen-профиля |
+| Remove Vim | `vim` | `sudo pacman -Rns --noconfirm vim` | — |
 
-Всего = 100. Уровни: 0–10 Vanilla Arch · 11–25 Suspiciously Custom · 26–40 Terminal Enjoyer · 41–60 Certified Rice Enthusiast · 61–75 Lavender Developer · 76–90 Advanced Unixporn Creature · 91–99 Senior Femboy Arch · 100 Ultimate Arch-Uwu Transcendence.
+Если программа уже установлена, `Enter` на её строке применяет PinkDark-конфиг
+(если он есть) с обычным подтверждением и бэкапом. После установки PinkDark
+применяется автоматически. `sudo` спрашивается один раз через `sudo -v`,
+пакеты ставятся через `sudo -n pacman` или `yay`. Для SDDM и Zen профиль
+должен существовать (Zen нужно один раз запустить, чтобы появился профиль).
 
-Как считается счёт (`internal/femboyness`): по категории очки = вес × пройденные/всего проверок по всем доступным модулям категории. Категория без доступных модулей получает 0 и показывается как «stage N». Проверка проходит, только если настройка действительно работает на диске. Целостности нужно минимум два тематизированных модуля, использующих палитру, и очки даются только если **все** они совпадают по пресету. Установленные, но не оформленные программы очков не приносят; «у тебя это установлено» — не награда.
+Встроенные детали: `aliases.fish` содержит sudo-алиасы `uwu` и `www`
+(`alias uwu='sudo'`, `alias www='sudo'`); кнопка Arch на Waybar
+(`custom/launcher`) запускает `vicinae toggle`, а настройки и тема Vicinae
+(`settings.json` + `pinkdark.toml`) лежат в репозитории и применяются модулем
+Vicinae.
 
-<div align="center">
-  <img src="assets/divider.svg" width="100%" alt="">
-</div>
+Профиль Firefox ищется в `~/.mozilla/firefox/profiles.ini` и
+`~/.config/mozilla/firefox/profiles.ini` (по умолчанию используется тот, что
+открывает Firefox). После применения Firefox нужно перезапустить.
 
-## ✨ Возможности
+При применении заодно удаляются старые следы прошлой версии arch-uwu:
 
-### Ядро
-- **Самописный TUI** — фиксированный холст 80×24, truecolor ANSI, клавиатура + мышь, модальные окна, прогресс, скруглённые панели. Написано только на стандартной библиотеке Go: **ноль внешних зависимостей** (без Bubble Tea и Lip Gloss).
-- **Пресеты палитры** — Catppuccin Mocha в четырёх вариантах: **Lavender**, **Mauve**, **Pink** и **Minimal**. Каждая тема, конфиг и сгенерированные обои берут цвета из одного места (`internal/palette`); захардкоженных hex нигде нет.
-- **Бэкап и восстановление** — перед каждой записью делается снимок (манифест + копии + SHA-256). Восстановление побайтовое и само может быть отменено. Хранится до 50 автоснимков, именные бэкапы (`n`) не удаляются, из любого снимка можно восстановить один файл (`f`).
-- **Автоматический откат** — движок делает снимок → атомарно пишет → перечитывает → перезагружает приложение → проверяет. Если хоть один шаг не удался (включая `hyprctl configerrors`), всё откатывается к прежнему состоянию.
-- **Restore Defaults** — удаляет только то, что создал arch-uwu (управляемые блоки, сгенерированные файлы, свои include); ваши ключи, комментарии и файлы не трогаются.
-- **Идемпотентность** — при повторном запуске ничего не пишется; `Plan()` возвращает только реально отличающиеся файлы.
-- **Пропуск, а не имитация** — модули, у которых нет программы, сообщают об этом и пропускаются. Мёртвых кнопок нет: за каждым пунктом меню стоит настоящий модуль.
+- `~/.config/hypr/arch-uwu.{lua,conf}`
+- `~/.config/kitty/arch-uwu.conf`
+- `~/.config/fish/conf.d/arch-uwu.fish`
+- `~/.config/fastfetch/arch-uwu.jsonc`, `arch-uwu-logo.txt`
+- `~/.config/waybar/arch-uwu.css`
 
-### Что оформляется
+## TUI
 
-| Область | Модули |
+| Пункт | Что делает |
 |---|---|
-| **Hyprland** | Полный конфиг Hyprland — декорации, блюр, тени, отступы, рамки, анимации, бинды — пишется в управляемый `arch-uwu.conf` / `arch-uwu.lua` с живым предпросмотром через `hyprctl keyword` / `hyprctl eval`. Поддерживаются и старый `.conf`, и **Lua-режим Hyprland 0.55+/0.57+** (`hyprland.lua` + `require("arch-uwu")`). |
-| **Терминал, панель, лаунчер** | **Kitty** (цвета, шрифт, размер, прозрачность), **Fish** (приглашение + приветствие), **Fastfetch** (5 выбираемых ASCII-логотипов кота), **Waybar** (цвета + опциональные раскладки Top/Bottom/Floating/Minimal, разделители, 12/24-часовые часы), **Rofi**. |
-| **Темы приложений** | **Neovim** (LazyVim), **Firefox** (userChrome/user.js), **btop**, **yazi**, **cava**, **eza**, **bat**, **tmux**, **pipes.sh**, **cbonsai**, **hyfetch** — выбор по приложению, применить выбранные, удалить одну тему. |
-| **Десктоп / GTK / Qt** | **GTK 3 и 4**, **qt5ct / qt6ct**, **Kvantum**, **Hyprlock**, **Hypridle**, **Hyprsunset**, **SwayNC**, **wlogout**, **nwg-dock-hyprland**, **Swappy**, **бинды скриншотов Grim/Slurp**. |
-| **Обои** | Шесть обоев, **нарисованных самой программой** пакетом `image` из Go (не скачанные и не вшитые), импорт своих картинок, переходы **swww**, опциональный таймер ротации, опциональный фон Hyprlock. |
-| **Курсор и звуки** | Тема и размер курсора через окружение Hyprland, Qt/Xwayland `XCURSOR_*` и GTK; списки установленных тем (ничего не устанавливается). Звуки: звуковая тема GTK, звуки входа и приветствия при старте сессии (`pw-play` → `paplay` → `aplay`), громкость, предпрослушивание, свои файлы. |
-| **Анимации** | Пять пресетов анимаций (Smooth, Liquid Glass, Lavender Dream, Minimal, Maximum Aesthetic), скорость, интенсивность, кривая bezier, вкл/выкл по группам — пишется в Hyprland и в `.conf`, и в Lua. |
-| **Экран входа** | Выбор темы **SDDM**: используется *уже установленная* тема Catppuccin Mocha, пишется `/etc/sddm.conf.d/zz-arch-uwu.conf`. Единственный шаг с `sudo`, спрашивается один раз после показа списка файлов; сама программа никогда не работает от root и не видит ваш пароль. |
+| 01 Applications | установить/удалить: Yay, KIO Admin, Yazi, Ark, Wget, GitHub CLI, Go, Python, Vicinae, Hyprpaper, SDDM Theme, Telegram, Discord, KeePassXC, opencode, Neovim, Firefox, Zen Browser, Remove Vim |
+| 02 Desktop Customization | Hyprland, Cursor, Wallpaper |
+| 03 Terminal / Bar / Launcher | Kitty, Fish, Fastfetch, Waybar, Wofi |
+| 04 Application Themes | Neovim, Firefox |
+| 05 GTK / Qt Appearance | GTK, KDE / Qt, Kvantum |
+| 06 Femboyness Breakdown | счёт по категориям и проверкам |
+| 07 Backup & Restore | снимки, откат, именные бэкапы, восстановление одного файла |
+| 08 Apply Full PinkDark | применить все модули разом |
+| 09 About | |
+| 10 Exit | |
 
-Что стоит знать отдельно:
+Клавиши: `↑↓` / `j k` / `1-9`, `Enter` — применить, `Esc` — назад, `q` — выход.
+В списке модулей `Enter` на строке `[Apply all]` применяет всю группу.
 
-- **Kitty** получает свой `arch-uwu.conf` + строку `include`; шрифт принимается только реально существующий (`fc-list : family`) — arch-uwu никогда не устанавливает шрифты.
-- **Waybar** всегда получает `arch-uwu.css`, импортированный в начало `style.css`. Раскладка, отличная от «оставить мой конфиг», **заменяет** ваш `config`/`config.jsonc` после подтверждения: оригинал сохраняется как `<name>.arch-uwu-orig` и возвращается при выборе «оставить мой конфиг» или Restore Defaults.
-- **Neovim** оформляется только с LazyVim (пишется `lua/plugins/arch-uwu.lua`); **Firefox** требует перезапуска; **btop** отказывается применяться, пока btop запущен; **eza** сохраняет копию вашего `theme.yml`; **bat** требует bat со встроенной темой «Catppuccin Mocha»; **pipes.sh / cbonsai** нужен Fish; **hyfetch** вливает пресет в `hyfetch.json` (копия сохраняется).
-- **Бинды скриншотов** — клавиши выбираются из списка пресетов, сначала сканируются ваши собственные файлы Hyprland, и занятые клавиши *пропускаются*, а не перезаписываются.
-- **По желанию, а не навязчиво** — Hypridle и Hyprsunset по умолчанию выключены и никогда не заменяют ваш конфиг; создаются, только если его нет.
-- **Курсор** — список тем сканируется из `~/.icons`, `$XDG_DATA_HOME/icons`, `/usr/share/icons`; темы lavender/catppuccin/pastel/purple/paw/neko идут первыми. Живое переключение через `hyprctl setcursor` работает только для тем hyprcursor, иначе — перелогин.
-- **Звуки** — только реальные хуки: настройки звуковой темы GTK в `settings.ini` и звуки входа/приветствия, которые проигрывает Hyprland при старте сессии. Демон arch-uwu не запускает.
-- **SDDM** — выбирается уже установленная тема `catppuccin*mocha*` (слово-акцент в имени важнее; latte/frappe/macchiato — никогда). Пишется только drop-in `/etc/sddm.conf.d/zz-arch-uwu.conf`, `/etc/sddm.conf` не правится, а если в `/etc/sddm.conf` задана другая тема — программа откажется.
+Перед записью показывается список файлов и запрашивается подтверждение.
+Перед каждой записью делается снимок в `~/.local/share/arch-uwu/backups`
+(манифест + копии + SHA-256). При ошибке запись, проверка или валидация
+(например, `hyprctl configerrors`) откатывают всё к прежнему состоянию.
+Снимки можно восстановить целиком или по одному файлу.
 
-<div align="center">
-  <img src="assets/divider.svg" width="100%" alt="">
-</div>
+## Femboyness
 
-## 🧠 Как это работает
+| Категория | Вес | Модули |
+|---|---|---|
+| Hyprland | 150 | Hyprland |
+| Waybar | 100 | Waybar |
+| Terminal | 150 | Kitty, Fish, Fastfetch, Wofi, Vicinae |
+| GTK / Qt | 150 | GTK, KDE / Qt, Kvantum |
+| Application themes | 200 | Neovim, Firefox, opencode, Zen Browser |
+| Login screen | 100 | SDDM Theme |
+| Cursor | 50 | Cursor (PinkDark) |
+| Wallpaper | 50 | Wallpaper (PinkDark) |
+| Overall consistency | 50 | все модули согласны с пресетом `pinkdark` |
 
-### Как он себя ведёт
+Всего **1000**. Очки начисляются только по реальным проверкам файлов на диске
+(`internal/femboyness`), поэтому «установлено» ≠ «применено».
 
-- Ничего не устанавливает и не удаляет. Нет приложения → понятное сообщение и **пропуск**.
-- Системные настройки, не связанные с оформлением, не трогает. Для пользовательских конфигов root не нужен; повышение прав — только там, где оно действительно нужно (SDDM, `/usr/share`, `/etc`).
-- Конфиг не перезаписывается без бэкапа, а настройки пользователя сохраняются: правка идёт только внутри управляемых блоков (`fsx.UpsertBlock`) или в файлах, которые arch-uwu создаёт со своим заголовком.
-- Перед применением показывает список изменяемых файлов и спрашивает подтверждение.
-- Никаких фейковых функций, мёртвых кнопок и заглушек: функция считается сделанной, только если она реально применена **и** проверена. Пункты меню без модуля затемнены и недоступны.
-- Картинки и звуки не скачиваются без согласия пользователя: ассеты генерируются кодом (обои рисуются) или импортируются пользователем.
-- Повторный запуск безопасен (идемпотентность), а сбой откатывает изменения автоматически.
-- Что проверено, а что нет — в конце README.
+Курсор: тема `PinkDark` (hyprcursor + Xcursor) встраивается в
+`~/.local/share/icons/PinkDark`, а `XCURSOR_THEME` / `HYPRCURSOR_THEME`
+прописываются в `hyprland.lua`, `environment.d` и GTK. Обои: три PNG
+(`pinkdark-aurora.png`, `pinkdark-neko.png`, `pinkdark-grid.png`) ставятся
+в `~/.local/share/arch-uwu/wallpapers`, `hyprpaper.conf` выбирает `neko`,
+а `hyprpaper` запускается из `hyprland.lua`.
 
-### Контракт модуля (`internal/module`)
-
-Модуль — это **планировщик, а не писатель**:
-
-- `Detect()` → Installed (есть в `PATH`), Running, ConfigFound, Note. Ничего не меняет. `Usable()` = Installed && ConfigFound.
-- `Paths()` → все файлы, которые он может затронуть (для ручных бэкапов).
-- `Plan()` → `[]Change{Path, Content, Mode, Delete, Desc}`; **пропускать уже совпадающие файлы** (пусто = всё актуально). Вернуть `*module.NotUsableError`, если приложения нет/не настроено (записывается как «пропущено», а не как ошибка).
-- `Check()` → `[]Check{Name, OK, Detail}` читается **из реальных файлов на диске**. Проверка проходит, только если настройка реально подействует (например, Hyprland проверяет, что `hyprland.conf` действительно `source`-ит наш файл).
-- Опционально: `Remover.Remove()` (Restore Defaults — удалять только созданное нами), `Live.Reload/Validate` (общение с запущенным приложением; ошибка Validate ⇒ движок откатывает), `Themed.Preset()` (id пресета или "" — идёт в счёт Целостности), `UsesPalette()`.
-
-### Конвейер движка (`internal/engine`)
-
-`снимок всех целевых путей → атомарная запись каждого изменения → контрольное чтение → Live.Reload → Live.Validate`. Любой сбой ⇒ `backup.Restore` + повторная перезагрузка, возвращается `*RollbackError`. Сбой только перезагрузки — лишь предупреждение. `engine.Restore` сначала снимает текущее состояние, поэтому восстановление можно отменить. При применении (Full Rice, темы, восстановление) используются **те же** планы, что были показаны в подтверждении.
-
-`fsx.WriteAtomic` сохраняет симлинки (stow/chezmoi) и существующие права. Никто не пишет пользовательский конфиг напрямую через `os.WriteFile` — всё идёт через движок, чтобы работали бэкап/проверка/откат.
-
-### Привилегированный шаг (только SDDM)
-
-Программа никогда не работает от root. Пользовательские файлы пишутся от пользователя. Файлы root раскладываются как base64 и переносятся **одним** двухфазным `sh`-скриптом через `sudo -n sh -s` со stdin, после подтверждения списка файлов. `internal/privileged` сначала запускает `sudo -v` в терминале пользователя (пароль вводится в `sudo`, arch-uwu его не видит), поэтому второй запрос невозможен, а сбой на этапе подготовки ничего не меняет. Записи бэкапа помнят, что принадлежат root; восстановление идёт тем же единым пакетом.
-
-### Модуль Hyprland (эталонная реализация)
-
-- Пишет `~/.config/hypr/arch-uwu.conf` (заголовок `# managed by arch-uwu …`, `Remove` откажется удалять файл без него) и добавляет ОДИН управляемый блок в `hyprland.conf`: `source = ~/.config/hypr/arch-uwu.conf` (последним, чтобы побеждал). В Lua-режиме (Hyprland 0.55+) пишет `arch-uwu.lua` и добавляет `require("arch-uwu")`.
-- `Settings → Directives()` — единственный источник и для сгенерированного файла, и для живого предпросмотра `hyprctl keyword`, поэтому они не расходятся.
-- `Validate` падает только на строках `hyprctl configerrors`, упоминающих `arch-uwu.conf`, так что опечатка в вашем собственном конфиге не вызовет откат.
-- Выбранные анимации записываются в заголовочный комментарий `uwu-anim:` и читаются обратно в `Load()`, поэтому ручные правки обнаруживаются.
-- Синтаксис рассчитан на Hyprland ≥ 0.45 (`decoration:shadow:*`); старые версии отвергаются Validate и откатываются.
-
-### Заметки о TUI (`internal/tui`)
-
-- Raw-режим через ioctl, самописный парсер SGR-мыши и клавиш, ANSI truecolor-хелперы. Холст 80×24, по центру; на меньших терминалах — сообщение «too small».
-- Одна UI-горутина; долгая работа идёт через `App.async`, ввод игнорируется пока `busy`.
-- Экраны реализуют `Screen{Update, View}`; кликабельные области регистрируются на каждом кадре в координатах холста, поэтому мышь работает в меню и по строкам опций. Тесты проходят все экраны и прокрутки и проверяют, что все hit-прямоугольники влезают в 80×24.
-- `a.Refresh()` перечитывает реальное состояние (запускает подпроцессы) после операций, но не каждый кадр.
-
-### Структура проекта
+## Устройство
 
 ```
-cmd/arch-uwu            точка входа (флаги: -status, -no-humor, -version)
-internal/palette        цвета Catppuccin Mocha + пресеты — единственный источник цвета
-internal/module         интерфейс Module: Detect/Paths/Plan/Check + опциональные Remover/Live/Themed
-internal/fsx            атомарная запись, управляемые блоки (UpsertBlock/Remove)
-internal/backup         снимки, восстановление, хранение, именные бэкапы
-internal/engine         Plans(), конвейер Run(), Restore()
-internal/femboyness     категории, веса, калькулятор, уровни
-internal/privileged     sudo-auth + одноразовый root-пакет для файлов SDDM
-internal/registry       ЕДИНСТВЕННОЕ место регистрации модулей
-internal/modules/*      по пакету на приложение / область:
-  hyprland              эталонный модуль (настройки, рендер, Lua-режим, анимации)
-  themed                хелпер для модулей «свой файл темы + один управляемый include»
-  kitty fish fastfetch waybar rofi     этап 2
-  apps                  этап 3: 11 тем приложений
-  desktop               этапы 4–6: GTK/Qt, Hyprlock, SwayNC, wlogout, док, Swappy,
-                        бинды скриншотов, Hypridle, Hyprsunset, курсор, обои,
-                        звуки, SDDM
-internal/humor          опциональные шутки
-internal/tui            самописный UI (холст 80×24, парсер ввода, стили, экраны)
-scripts/smoke.py        pty end-to-end тест TUI (фейковый HOME, фейковый Hyprland)
-scripts/realcheck.sh    диагностический отчёт только для чтения на реальной машине
+cmd/arch-uwu           точка входа
+internal/pinkdark      модули и встроенные PinkDark-конфиги (configs/)
+internal/palette       палитра PinkDark и единственный пресет
+internal/apps          список приложений и команды pacman/yay
+internal/module        контракт модуля (Detect / Paths / Plan / Check)
+internal/engine        снимок → атомарная запись → проверка → reload → откат
+internal/backup        снимки и восстановление
+internal/registry      список и группы модулей
+internal/tui           TUI на стандартной библиотеке Go (80×24)
+internal/femboyness    подсчёт очков
 ```
 
-### Как добавить модуль
+Модуль — планировщик, а не писатель: `Detect()` ничего не меняет, `Plan()`
+возвращает только отличающиеся файлы, `Check()` читает реальные файлы.
+Повторный запуск идемпотентен.
 
-1. Создайте `internal/modules/<name>` с реализацией `module.Module` — копируйте `internal/modules/hyprland` как шаблон (включая стиль тестов) или используйте хелпер `internal/modules/themed` для простых приложений (свой файл темы + один управляемый include). `themed.Spec` поддерживает опции (пишутся в третью строку заголовка файла как `uwu-opts:`), `Prepare` (отказ от невозможного выбора), `Takeover` (замена одного пользовательского файла по согласию, оригинал сохраняется как `.arch-uwu-orig`), `Edits` (закомментировать конфликтующие строки пользователя и вернуть их), `Off` (модуль по умолчанию выключен), `RequiresP`, `Notes`, `ExtraChecks`.
-2. Цвета берутся из `internal/palette` по активному пресету — никогда не хардкодить hex.
-3. Предпочитайте свой файл + один управляемый include; иначе — управляемый блок (`fsx.UpsertBlock` с правильным синтаксисом комментария); иначе — спрашивайте перед заменой (бэкап её покрывает).
-4. `Check()` должен читать диск и требовать, чтобы конфиг был загружен приложением (не просто «файл существует»).
-5. Реализуйте `Remover` и `Themed`; реализуйте `Live`, если приложение умеет перезагружаться/проверяться (например, `waybar` SIGUSR2, `kitty @ load-config`, `hyprctl reload`, `swaync-client -R/-rs`).
-6. Зарегистрируйте в `registry.New()`. Меню, Apply Full Rice, бэкапы, Restore Defaults и Femboyness подхватят модуль автоматически.
-7. Тесты: render→parse round trip для каждого пресета, apply→check→remove возвращает байты точно, повторный план пуст, нет приложения ⇒ NotUsable, удаление оформления снижает проверки, отвергнутый конфиг ⇒ откат.
-8. Запустите `gofmt -l .`, `go vet ./...`, `go test ./...`, smoke-тест.
-
-<div align="center">
-  <img src="assets/divider.svg" width="100%" alt="">
-</div>
-
-## 🧪 Разработка и тестирование
+## Тесты
 
 ```bash
-go build -o arch-uwu ./cmd/arch-uwu
-go vet ./... && gofmt -l .            # gofmt должен ничего не выводить
 go test ./...
-python3 -I scripts/smoke.py ./arch-uwu   # pty end-to-end тест TUI (фейковый HOME, фейковый Hyprland)
-./arch-uwu -status                       # счёт только для чтения
+go vet ./...
 ```
 
-### Что проверено, а что нет
-
-- **Проверено в реальном окружении:** сборка, `go vet`, `gofmt`, `go test ./...`, `go test -race` (engine, backup, privileged, tui), smoke-тест, все юнит-тесты: каждый модуль × пресет × опция round trip, откат при отвергнутом конфиге, бэкап/восстановление + хранение + root-записи, раскладка TUI и hit-прямоугольники в пределах 80×24, применение всего rice + идемпотентность + Restore Defaults снижает счёт. Везде, где тест может это использовать, применяются реальные `tmux 3.4`, реальный `sh` и реальный `texlua` (сгенерированный Lua исполняется против заготовки `hl`).
-- **Проверено на реальных программах:** tmux (его тема действительно действует) и `texlua` (синтаксис Lua). Остальное написано по документации/исходникам апстрима и проверено с **фейковыми бинарниками** и временным `$HOME`.
-- **Ещё не проверено на реальном десктопе:** Hyprland (режимы conf и Lua — ключевые слова, предпросмотр, `hyprctl configerrors`), swww, Waybar, Kitty, Rofi, Fastfetch, Fish, GTK/Qt-приложения, Kvantum, SwayNC, wlogout, nwg-dock, Swappy, Hyprlock, Hypridle, Hyprsunset, настоящий SDDM и настоящий запрос пароля `sudo` внутри TUI, а также зоны кликов мышью на нескольких экранах. На реальной машине возможны шероховатости.
-- **Известные ограничения:** фиксированная раскладка 80×24 (не адаптивная); нет CI; `PKGBUILD` не проверен (`url`/контрольная сумма — заглушки); нет редактируемых «настроек Femboyness» (меню 08 только для чтения), потому что ни одна настройка ничего бы не меняла; `transition-time` у SwayNC не подключён (arch-uwu не владеет этим файлом); у Waybar и дока нет настроек анимаций.
-- **Не реализовано намеренно:** `nwg-look` (пишет те же ключи, что уже пишут модули GTK), системный шрифт и иконки папок (общесистемное поведение, а не оформление) — исключены, а не имитированы.
-
-Если что-то сломалось на вашей машине, запустите `sh scripts/realcheck.sh`: он создаст `uwu-report.txt` (системная информация, версии программ, сборка, vet, тесты, smoke, `-status` только для чтения), не трогая ваши конфиги.
-
-<div align="center">
-  <img src="assets/divider.svg" width="100%" alt="">
-</div>
-
-## ⚖️ Лицензия
-
-**GPL-3.0-or-later** — см. [`LICENSE`](LICENSE). Вы можете использовать, изучать, изменять и распространять arch-uwu, а любая изменённая версия, которую вы распространяете, должна оставаться свободной на тех же условиях.
-
-*I use Arch btw.*
-
-<div align="center">
-  <img src="assets/divider.svg" width="100%" alt="">
-</div>
-<p align="center">
-  <sub>🖤 <b>arch-uwu</b> · GPL-3.0-or-later · сделано с ♥ и uwu</sub>
-</p>
+Тесты используют временный `HOME` и фейковые бинарники в `PATH`; настоящие
+конфиги и процессы они не трогают.

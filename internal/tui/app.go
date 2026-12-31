@@ -19,14 +19,13 @@ import (
 	"github.com/arch-uwu/arch-uwu/internal/engine"
 	"github.com/arch-uwu/arch-uwu/internal/femboyness"
 	"github.com/arch-uwu/arch-uwu/internal/humor"
-	"github.com/arch-uwu/arch-uwu/internal/module"
 	"github.com/arch-uwu/arch-uwu/internal/palette"
 	"github.com/arch-uwu/arch-uwu/internal/privileged"
 	"github.com/arch-uwu/arch-uwu/internal/registry"
 )
 
 // Version is shown in the UI; main overrides it.
-var Version = "0.6.0"
+var Version = "0.7.0"
 
 // Every screen is laid out on a fixed 80x24 canvas that is centered in the
 // real terminal.
@@ -74,12 +73,10 @@ type App struct {
 	tagline    string
 
 	// Cached system state; refreshed by Refresh, never during drawing.
-	report    femboyness.Report
-	hyprDet   module.Detection
-	installed map[string]bool
-	preset    palette.Preset
-	mood      mascotMood // mood of the cat mascot (idle/happy/crying/working/curious)
-	rev       int        // bumped by every Refresh; screens re-read derived data when it changes
+	report femboyness.Report
+	preset palette.Preset
+	mood   mascotMood // mood of the cat mascot (idle/happy/crying/working/curious)
+	rev    int        // bumped by every Refresh; screens re-read derived data when it changes
 }
 
 // Run starts the TUI and blocks until the user quits.
@@ -148,15 +145,7 @@ func Run(reg *registry.Registry, bk *backup.Manager) (err error) {
 func (a *App) Refresh() {
 	a.rev++
 	a.report = femboyness.Compute(a.reg.All)
-	a.hyprDet = a.reg.Hyprland.Detect()
-	a.installed = map[string]bool{}
-	for _, app := range registry.Apps {
-		a.installed[app.Name] = app.Installed()
-	}
 	a.preset = palette.Default()
-	if p, ok := palette.ByID(a.reg.Hyprland.Preset()); ok {
-		a.preset = p
-	}
 }
 
 func (a *App) push(s Screen) { a.stack = append(a.stack, s) }
@@ -254,8 +243,8 @@ func (a *App) draw() {
 	case a.w < canvasW || a.h < canvasH:
 		lines = []string{
 			"",
-			paint(mocha.Yellow, fmt.Sprintf(" Terminal too small: need %dx%d, have %dx%d", canvasW, canvasH, a.w, a.h)),
-			paint(mocha.Overlay1, " Resize the window (Ctrl-C quits)."),
+			paint(pink.Yellow, fmt.Sprintf(" Terminal too small: need %dx%d, have %dx%d", canvasW, canvasH, a.w, a.h)),
+			paint(pink.Overlay1, " Resize the window (Ctrl-C quits)."),
 		}
 	default:
 		var body []string
@@ -314,9 +303,9 @@ func (a *App) busyView() []string {
 	body = append(body, a.mascotArtLines(60)...)
 	body = append(body,
 		"",
-		center(bar(a.busy.frac, 40, acc.Accent, mocha.Surface1)+fmt.Sprintf(" %3d%%", int(a.busy.frac*100)), 60),
+		center(bar(a.busy.frac, 40, acc.Accent, pink.Surface1)+fmt.Sprintf(" %3d%%", int(a.busy.frac*100)), 60),
 		"",
-		center(paint(mocha.Overlay1, "please wait - do not close the terminal"), 60),
+		center(paint(pink.Overlay1, "please wait - do not close the terminal"), 60),
 	)
 	return place(box("Working — котик старается", body, 62, acc.Accent), 62)
 }
@@ -395,7 +384,7 @@ func skippedLines(skipped map[string]string) []string {
 func (a *App) runPlans(title, label string, jokes bool, build func() ([]engine.Plan, map[string]string, error)) {
 	plans, skipped, err := build()
 	if err != nil {
-		a.info("Error", wrap(err.Error(), 66), mocha.Red)
+		a.info("Error", wrap(err.Error(), 66), pink.Red)
 		return
 	}
 	a.runPlanSet(title, label, jokes, plans, skipped)
@@ -407,7 +396,7 @@ func (a *App) runPlans(title, label string, jokes bool, build func() ([]engine.P
 func (a *App) runPlanSet(title, label string, jokes bool, plans []engine.Plan, skipped map[string]string) {
 	if engine.NeedsRoot(plans) {
 		if err := a.elevate(); err != nil {
-			a.info("Nothing was changed", append(wrap(err.Error(), 66), "", "No file was written."), mocha.Red)
+			a.info("Nothing was changed", append(wrap(err.Error(), 66), "", "No file was written."), pink.Red)
 			return
 		}
 	}
@@ -415,7 +404,6 @@ func (a *App) runPlanSet(title, label string, jokes bool, plans []engine.Plan, s
 		res, err := engine.Run(context.Background(), a.bk, label, plans, p)
 		return func(a *App) {
 			a.Refresh()
-			a.reg.Hyprland.Refresh() // editing drafts now mirror what is on disk
 			a.showResult(res, err, skipped, jokes)
 		}
 	})
@@ -428,14 +416,14 @@ func (a *App) showResult(res *engine.Result, err error, skipped map[string]strin
 		body := wrap(rb.Error(), 66)
 		body = append(body, "", "Your files are back to how they were. Nothing was lost.")
 		a.mood = moodCry
-		a.info("Apply failed - rolled back", body, mocha.Red)
+		a.info("Apply failed - rolled back", body, pink.Red)
 	case err != nil:
 		a.mood = moodCry
-		a.info("Error", wrap(err.Error(), 66), mocha.Red)
+		a.info("Error", wrap(err.Error(), 66), pink.Red)
 	case res.NoOp:
 		a.mood = moodIdle
-		a.info("Already up to date", append([]string{"Nothing needed changing."}, skippedLines(skipped)...), mocha.Blue)
-	case jokes && a.report.Total == 100:
+		a.info("Already up to date", append([]string{"Nothing needed changing."}, skippedLines(skipped)...), pink.Blue)
+	case jokes && a.report.Total == femboyness.Max:
 		a.mood = moodHappy
 		a.info(a.report.Level, strings.Split(femboyness.Congrats, "\n"), a.preset.Accent)
 	default:
@@ -449,7 +437,7 @@ func (a *App) showResult(res *engine.Result, err error, skipped map[string]strin
 			body = append(body, "• "+shortPath(p, a.home))
 		}
 		if jokes {
-			body = append(body, "", fmt.Sprintf("Femboyness: %d%% (%s)", a.report.Total, a.report.Level))
+			body = append(body, "", fmt.Sprintf("Femboyness: %d/%d (%s)", a.report.Total, femboyness.Max, a.report.Level))
 			if s := humor.Percent(a.report.Total); s != "" {
 				body = append(body, s)
 			}
@@ -459,25 +447,25 @@ func (a *App) showResult(res *engine.Result, err error, skipped map[string]strin
 		}
 		body = append(body, skippedLines(skipped)...)
 		body = append(body, "", "Undo anytime: Backup & Restore.")
-		a.info("Done", body, mocha.Green)
+		a.info("Done", body, pink.Green)
 	}
 }
 
-// applyAll implements "Apply Full Rice" for every registered module.
+// applyAll implements "Apply Full PinkDark" for every registered module.
 func (a *App) applyAll() {
 	plans, skipped, err := engine.Plans(a.reg.All)
 	if err != nil {
-		a.info("Error", wrap(err.Error(), 66), mocha.Red)
+		a.info("Error", wrap(err.Error(), 66), pink.Red)
 		return
 	}
 	if len(plans) == 0 {
-		a.info("Nothing to do", append([]string{"Everything that can be applied is already applied."}, skippedLines(skipped)...), mocha.Blue)
+		a.info("Nothing to do", append([]string{"Everything that can be applied is already applied."}, skippedLines(skipped)...), pink.Blue)
 		return
 	}
 	body := append([]string{"These files will be changed. They are backed up first:", ""}, a.planLines(plans)...)
 	body = append(body, skippedLines(skipped)...)
-	a.confirm("Apply Full Rice", body, "Apply", func(a *App) {
-		a.runPlanSet("Applying rice", "apply full rice", true, plans, skipped)
+	a.confirm("Apply Full PinkDark", body, "Apply", func(a *App) {
+		a.runPlanSet("Applying PinkDark", "apply full pinkdark", true, plans, skipped)
 	})
 }
 

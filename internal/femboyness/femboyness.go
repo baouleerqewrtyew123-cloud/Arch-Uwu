@@ -23,19 +23,20 @@ type CategoryDef struct {
 	Weight int
 }
 
-// Categories are the buckets and weights; they sum to 100.
+// Max is the maximum Femboyness score (1000).
+const Max = 1000
+
+// Categories are the buckets and weights; they sum to Max (1000).
 var Categories = []CategoryDef{
-	{module.CatHyprland, "Hyprland", 15},
-	{module.CatWaybar, "Waybar", 10},
-	{module.CatTerminal, "Terminal", 10},
-	{module.CatGTKQt, "GTK / Qt", 10},
-	{module.CatWallpapers, "Wallpapers", 10},
-	{module.CatCursor, "Cursor", 5},
-	{module.CatSounds, "Sounds", 5},
-	{module.CatApps, "Application themes", 15},
-	{module.CatLogin, "Lockscreen / Login", 10},
-	{module.CatEffects, "Animations / Effects", 5},
-	{module.CatConsistency, "Overall consistency", 5},
+	{module.CatHyprland, "Hyprland", 150},
+	{module.CatWaybar, "Waybar", 100},
+	{module.CatTerminal, "Terminal", 150},
+	{module.CatGTKQt, "GTK / Qt", 150},
+	{module.CatApps, "Application themes", 200},
+	{module.CatLogin, "Login screen", 100},
+	{module.CatCursor, "Cursor", 50},
+	{module.CatWallpapers, "Wallpaper", 50},
+	{module.CatConsistency, "Overall consistency", 50},
 }
 
 // ModuleChecks is the verified state of one module.
@@ -58,7 +59,7 @@ type CatScore struct {
 // Report is the full breakdown.
 type Report struct {
 	Cats  []CatScore
-	Total int // 0..100
+	Total int // 0..Max (1000)
 	Level string
 }
 
@@ -90,8 +91,8 @@ func Compute(mods []module.Module) Report {
 		rep.Cats = append(rep.Cats, cs)
 	}
 	rep.Total = int(math.Round(sum))
-	if rep.Total > 100 {
-		rep.Total = 100
+	if rep.Total > Max {
+		rep.Total = Max
 	}
 	rep.Level = LevelFor(rep.Total)
 	return rep
@@ -166,28 +167,28 @@ func scoreConsistency(cs *CatScore, mods []module.Module) {
 // LevelFor returns the joke level for a percentage.
 func LevelFor(p int) string {
 	switch {
-	case p <= 10:
+	case p <= 100:
 		return "Vanilla Arch"
-	case p <= 25:
+	case p <= 250:
 		return "Suspiciously Custom"
-	case p <= 40:
+	case p <= 400:
 		return "Terminal Enjoyer"
-	case p <= 60:
+	case p <= 600:
 		return "Certified Rice Enthusiast"
-	case p <= 75:
-		return "Lavender Developer"
-	case p <= 90:
+	case p <= 750:
+		return "PinkDark Developer"
+	case p <= 900:
 		return "Advanced Unixporn Creature"
-	case p < 100:
+	case p < 1000:
 		return "Senior Femboy Arch"
 	default:
 		return "Ultimate Arch-Uwu Transcendence"
 	}
 }
 
-// NextLevel returns the threshold and name of the next level, ok=false at 100.
+// NextLevel returns the threshold and name of the next level, ok=false at Max.
 func NextLevel(p int) (threshold int, name string, ok bool) {
-	for _, t := range []int{11, 26, 41, 61, 76, 91, 100} {
+	for _, t := range []int{110, 260, 410, 610, 760, 910, 1000} {
 		if p < t {
 			return t, LevelFor(t), true
 		}
@@ -195,7 +196,7 @@ func NextLevel(p int) (threshold int, name string, ok bool) {
 	return 0, "", false
 }
 
-// Congrats is shown when the score reaches 100.
+// Congrats is shown when the score reaches Max.
 const Congrats = `   /\_/\
   ( ^.^ )
    > ^ <

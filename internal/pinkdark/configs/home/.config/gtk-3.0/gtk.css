@@ -1,0 +1,10 @@
+/* Dark pink accents for GTK3 apps */
+@define-color accent_bg_color #ff8ad8;
+@define-color accent_fg_color #1b1320;
+@define-color accent_color #ff8ad8;
+@define-color theme_bg_color #1b1320;
+@define-color theme_base_color #1b1320;
+@define-color theme_fg_color #f3e6f1;
+@define-color theme_selected_bg_color #5c3555;
+@define-color theme_selected_fg_color #fff0fb;
+@import 'colors.css';

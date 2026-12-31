@@ -101,11 +101,11 @@ var mascotShortQuotes = map[mascotMood][]string{
 func (a *App) moodColor() RGB {
 	switch a.mood {
 	case moodCry:
-		return mocha.Red
+		return pink.Red
 	case moodHappy:
-		return mocha.Green
+		return pink.Green
 	case moodCurious:
-		return mocha.Yellow
+		return pink.Yellow
 	case moodWork:
 		return a.preset.Accent
 	default:
@@ -165,12 +165,12 @@ func (a *App) mascotArtLines(w int) []string {
 func (a *App) mascotFooter(hint string, w int) string {
 	face := paintB(a.moodColor(), a.mascotFace())
 	short := paint(a.moodColor(), a.mascotShort())
-	sep := paint(mocha.Overlay1, " · ")
+	sep := paint(pink.Overlay1, " · ")
 	fixed := visibleWidth(face) + visibleWidth(short) + visibleWidth(sep) + 1
 	avail := w - fixed
 	if avail < 8 {
 		avail = 8
 	}
 	hint = truncate(hint, avail)
-	return center(face+" "+short+sep+paint(mocha.Overlay1, hint), w)
+	return center(face+" "+short+sep+paint(pink.Overlay1, hint), w)
 }

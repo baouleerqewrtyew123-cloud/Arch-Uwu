@@ -1,0 +1,86 @@
+return {
+  {
+    "catppuccin/nvim",
+    name = "catppuccin",
+    lazy = false,
+    priority = 1000,
+    opts = {
+      flavour = "mocha",
+      transparent_background = true,
+      term_colors = true,
+      styles = {
+        comments = { "italic" },
+        conditionals = { "italic" },
+        keywords = { "italic" },
+      },
+      color_overrides = {
+        mocha = {
+          base = "#1b1320",
+          mantle = "#170f1b",
+          crust = "#120b15",
+          surface0 = "#2a1f30",
+          surface1 = "#33203d",
+          surface2 = "#5c3555",
+          overlay0 = "#7a4a6e",
+          overlay1 = "#9b6d8d",
+          overlay2 = "#b9a5b8",
+          text = "#f3e6f1",
+          subtext1 = "#e2d0df",
+          subtext0 = "#d9c7d6",
+          rosewater = "#ffd6f2",
+          flamingo = "#ff9edc",
+          pink = "#ff8ad8",
+          mauve = "#c792ea",
+          red = "#ff6b9d",
+          maroon = "#e06c9f",
+          peach = "#ffb4a8",
+          yellow = "#f9e2af",
+          green = "#a6e3a1",
+          teal = "#89dceb",
+          sky = "#89dceb",
+          sapphire = "#a6c8ff",
+          blue = "#89b4fa",
+          lavender = "#d8a8ff",
+        },
+      },
+      integrations = {
+        cmp = true,
+        gitsigns = true,
+        telescope = { enabled = true },
+        treesitter = true,
+        indent_blankline = { enabled = true, scope_color = "lavender" },
+        which_key = true,
+        native_lsp = { enabled = true },
+        snacks = { enabled = true },
+      },
+      custom_highlights = function(colors)
+        return {
+          SnacksDashboardHeader = { fg = colors.pink, bold = true },
+          SnacksDashboardIcon = { fg = colors.mauve },
+          SnacksDashboardKey = { fg = colors.pink, bold = true },
+          SnacksDashboardDesc = { fg = colors.text },
+          SnacksDashboardTitle = { fg = colors.pink, bold = true },
+          SnacksDashboardFooter = { fg = colors.lavender, italic = true },
+          SnacksDashboardSpecial = { fg = colors.lavender },
+          SnacksDashboardDir = { fg = colors.overlay1 },
+          SnacksDashboardFile = { fg = colors.text },
+          CursorLine = { bg = colors.surface0 },
+          CursorLineNr = { fg = colors.pink, bold = true },
+          LineNr = { fg = colors.overlay0 },
+          WinSeparator = { fg = colors.surface2 },
+          VertSplit = { fg = colors.surface2 },
+        }
+      end,
+    },
+    config = function(_, opts)
+      require("catppuccin").setup(opts)
+      vim.cmd.colorscheme("catppuccin-mocha")
+    end,
+  },
+  {
+    "LazyVim/LazyVim",
+    opts = {
+      colorscheme = "catppuccin-mocha",
+    },
+  },
+}

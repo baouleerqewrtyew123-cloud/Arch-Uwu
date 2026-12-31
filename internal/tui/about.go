@@ -25,24 +25,20 @@ func (s *aboutScreen) View(a *App) []string {
 	acc := a.preset
 	t := func(c RGB, s string) string { return " " + paint(c, s) }
 	body := []string{
-		t(mocha.Text, fmt.Sprintf("arch-uwu %s - Catppuccin Mocha rice engine for an existing Arch Linux", Version)),
+		t(pink.Text, fmt.Sprintf("arch-uwu %s - PinkDark config applier for Arch Linux", Version)),
 		"",
-		t(mocha.Green, "What it does"),
-		t(mocha.Subtext1, "  TUI, presets, backup & restore with automatic rollback, Femboyness,"),
-		t(mocha.Subtext1, "  Hyprland (Lua + conf), Kitty, Fish, Fastfetch, Waybar, Rofi, 11 app themes,"),
-		t(mocha.Subtext1, "  GTK 3/4, Qt + Kvantum, Hyprlock, SwayNC, wlogout, dock, Swappy,"),
-		t(mocha.Subtext1, "  screenshot binds, Hypridle / Hyprsunset, wallpapers, cursors, sounds,"),
-		t(mocha.Subtext1, "  animations, SDDM login theme (the only step that asks for sudo)."),
-		t(mocha.Overlay0, "  Tested on Arch Linux with Hyprland."),
+		t(pink.Green, "What it does"),
+		t(pink.Subtext1, "  Applies exactly the user's PinkDark configs:"),
+		t(pink.Subtext1, "  Hyprland, Kitty, Fish, Fastfetch, Waybar, Wofi,"),
+		t(pink.Subtext1, "  Neovim, Firefox, GTK, KDE/Qt and Kvantum."),
+		t(pink.Subtext1, "  Backups, verification and automatic rollback."),
 		"",
-		t(mocha.Yellow, "Not implemented yet"),
-		t(mocha.Subtext1, "  nwg-look, system font, folder icons (left out on purpose)."),
+		t(pink.Text, "Rules it follows"),
+		t(pink.Subtext1, "  Installs nothing, removes nothing, never runs as root."),
+		t(pink.Subtext1, "  Every file is backed up before it is written."),
+		t(pink.Subtext1, "  Old arch-uwu leftovers (cats, includes) are removed."),
 		"",
-		t(mocha.Text, "Rules it follows"),
-		t(mocha.Subtext1, "  Installs nothing, removes nothing, never runs as root (sudo only for SDDM)."),
-		t(mocha.Subtext1, "  Never overwrites your config without a backup. No fake buttons."),
-		"",
-		t(mocha.Overlay1, "I use Arch btw."),
+		t(pink.Overlay1, "I use Arch btw."),
 	}
 	out := []string{"", ""}
 	out = append(out, box("About", body, canvasW, acc.Accent)...)

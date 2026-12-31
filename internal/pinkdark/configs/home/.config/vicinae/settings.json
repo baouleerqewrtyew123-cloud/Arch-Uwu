@@ -1,0 +1,58 @@
+{
+    "telemetry": {
+        "system_info": false
+    },
+    "tray": {
+        "enabled": false
+    },
+    "search_files_in_root": false,
+    "close_on_focus_loss": false,
+    "escape_key_behavior": "close_window",
+    "pop_to_root_on_close": true,
+    "keybinding": "default",
+    "font": {
+        "normal": {
+            "family": "Inter"
+        }
+    },
+    "theme": {
+        "light": {
+            "name": "pinkdark",
+            "icon_theme": "breeze-dark"
+        },
+        "dark": {
+            "name": "pinkdark",
+            "icon_theme": "breeze-dark"
+        }
+    },
+    "launcher_window": {
+        "opacity": 0.68,
+        "blur": {
+            "enabled": true
+        },
+        "material": "auto",
+        "rounding": 24,
+        "clock": {
+            "enabled": true,
+            "interval": 60
+        },
+        "client_side_decorations": {
+            "enabled": true,
+            "border_width": 1,
+            "shadow_size": 16
+        },
+        "compact_mode": {
+            "enabled": true
+        },
+        "size": {
+            "width": 760,
+            "height": 460
+        },
+        "dim_background": true,
+        "layer_shell": {
+            "enabled": true,
+            "keyboard_interactivity": "exclusive",
+            "layer": "top"
+        }
+    }
+}

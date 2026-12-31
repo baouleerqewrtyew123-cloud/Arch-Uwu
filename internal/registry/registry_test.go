@@ -10,110 +10,115 @@ import (
 	"github.com/arch-uwu/arch-uwu/internal/engine"
 	"github.com/arch-uwu/arch-uwu/internal/femboyness"
 	"github.com/arch-uwu/arch-uwu/internal/module"
-	"github.com/arch-uwu/arch-uwu/internal/modules/themed"
-	"github.com/arch-uwu/arch-uwu/internal/palette"
+	"github.com/arch-uwu/arch-uwu/internal/pinkdark"
 )
 
-// Every themed module that can run in the sandbox must report the SAME
-// preset after SetPreset + one apply, for every preset. Modules that cannot be
-// made usable generically are listed in the log, never silently dropped.
-func TestSetPresetReachesEveryUsableModule(t *testing.T) {
-	home := t.TempDir()
-	t.Setenv("HOME", home)
-	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
-	t.Setenv("XDG_DATA_HOME", filepath.Join(home, ".local", "share"))
-	ol, or, oo := themed.LookPath, themed.Run, themed.Output
-	t.Cleanup(func() { themed.LookPath, themed.Run, themed.Output = ol, or, oo })
-	themed.LookPath = func(string) (string, error) { return "/usr/bin/fake", nil }
-	themed.Run = func(context.Context, string, ...string) error { return nil }
-	themed.Output = func(context.Context, string, ...string) ([]byte, error) { return nil, nil }
-
-	r := New()
-	// give every module the config directory it looks for
-	for _, m := range r.All {
-		if d := m.Detect().ConfigDir; d != "" {
-			os.MkdirAll(d, 0o755)
+// fakeBinaries creates no-op executables for every program the PinkDark
+// modules look for, so tests never touch the real programs or run real
+// reload commands.
+func fakeBinaries(t *testing.T) string {
+	t.Helper()
+	dir := t.TempDir()
+	for _, name := range []string{
+		"hyprland", "hyprctl", "kitty", "fish", "fastfetch", "waybar", "wofi",
+		"nvim", "firefox", "yazi", "opencode", "vicinae", "sddm", "zen-browser", "hyprpaper",
+		"gtk-update-icon-cache", "kwriteconfig6", "kvantummanager", "pkill",
+	} {
+		p := filepath.Join(dir, name)
+		if err := os.WriteFile(p, []byte("#!/bin/sh\nexit 0\n"), 0o755); err != nil {
+			t.Fatal(err)
 		}
 	}
-	var usable []module.Module
-	for _, m := range r.All {
-		if _, ok := m.(module.Themed); !ok {
-			continue
-		}
-		if u, ok := m.(interface{ UsesPalette() bool }); ok && !u.UsesPalette() {
-			continue
-		}
-		if o, ok := m.(interface{ IsOff() bool }); ok && o.IsOff() {
-			continue // opt-in modules are off by default and report no preset
-		}
-		if m.Detect().Usable() {
-			usable = append(usable, m)
-		} else {
-			t.Logf("not exercised in the sandbox (not usable here): %s", m.ID())
-		}
+	// Fake sudo: drop the -n flag and run the rest (sh -s / cat -- / pacman).
+	sudo := filepath.Join(dir, "sudo")
+	if err := os.WriteFile(sudo, []byte("#!/bin/sh\nshift\nexec \"$@\"\n"), 0o755); err != nil {
+		t.Fatal(err)
 	}
-	if len(usable) < 8 {
-		t.Fatalf("only %d themed modules usable in the sandbox; the test would prove little", len(usable))
-	}
-	bk := &backup.Manager{Root: filepath.Join(home, "bk")}
-	for _, p := range palette.Presets {
-		r.SetPreset(p.ID)
-		plans, skipped, err := engine.Plans(usable)
-		if err != nil {
-			t.Fatal(p.ID, err)
-		}
-		if _, err := engine.Run(context.Background(), bk, "preset "+p.ID, plans, nil); err != nil {
-			t.Fatal(p.ID, err)
-		}
-		for _, m := range usable {
-			if why, ok := skipped[m.ID()]; ok {
-				t.Logf("preset %s: %s skipped by its own check: %s", p.ID, m.ID(), why)
-				continue
-			}
-			if got := m.(module.Themed).Preset(); got != p.ID {
-				t.Errorf("preset %s: module %s reports %q", p.ID, m.ID(), got)
-			}
-		}
-	}
+	return dir
 }
 
-// The whole rice in a sandbox: apply everything that can run, a second plan
-// must be empty (idempotent), the score must go up, and Restore Defaults must
-// bring the score back down. Fake binaries only: this proves the wiring, not
-// that any real program accepts the files.
-func TestWholeRiceApplyIdempotentAndRemovable(t *testing.T) {
+func sandbox(t *testing.T) string {
+	t.Helper()
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
 	t.Setenv("XDG_DATA_HOME", filepath.Join(home, ".local", "share"))
-	ol, or, oo := themed.LookPath, themed.Run, themed.Output
-	t.Cleanup(func() { themed.LookPath, themed.Run, themed.Output = ol, or, oo })
-	themed.LookPath = func(string) (string, error) { return "/usr/bin/fake", nil }
-	themed.Run = func(context.Context, string, ...string) error { return nil }
-	themed.Output = func(context.Context, string, ...string) ([]byte, error) { return nil, nil }
+	t.Setenv("PATH", fakeBinaries(t)+":/usr/bin:/bin")
 
-	r := New()
-	for _, m := range r.All {
-		if d := m.Detect().ConfigDir; d != "" {
-			os.MkdirAll(d, 0o755)
+	ini := "[Profile0]\nName=test\nIsRelative=1\nPath=test.default\nDefault=1\n"
+	for _, base := range []string{
+		filepath.Join(home, ".config", "mozilla", "firefox"),
+		filepath.Join(home, ".zen"),
+	} {
+		if err := os.MkdirAll(filepath.Join(base, "test.default"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(base, "profiles.ini"), []byte(ini), 0o644); err != nil {
+			t.Fatal(err)
 		}
 	}
-	before := femboyness.Compute(r.All).Total
-	bk := &backup.Manager{Root: filepath.Join(home, "bk")}
 
-	plans, _, err := engine.Plans(r.All)
+	// SDDM writes outside $HOME, so tests point its root at a temp dir.
+	oldRoot := pinkdark.SDDMBaseDir
+	pinkdark.SDDMBaseDir = filepath.Join(home, "root")
+	t.Cleanup(func() { pinkdark.SDDMBaseDir = oldRoot })
+	if err := os.MkdirAll(filepath.Join(pinkdark.SDDMBaseDir, "usr/share/sddm/themes/silent"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	return home
+}
+
+// The whole PinkDark rice in a sandbox: every module is usable, applying all
+// of them is idempotent, removes old arch-uwu leftovers, and produces the
+// maximum Femboyness score.
+func TestApplyAllPinkDarkIsIdempotent(t *testing.T) {
+	home := sandbox(t)
+	r := New()
+	if len(r.All) != 18 {
+		t.Fatalf("registered modules = %d, want 18", len(r.All))
+	}
+	if len(r.Apps) != 19 {
+		t.Fatalf("applications = %d, want 19", len(r.Apps))
+	}
+
+	// Simulate old arch-uwu leftovers that must disappear on apply.
+	old := []string{
+		".config/fish/conf.d/arch-uwu.fish",
+		".config/fastfetch/arch-uwu.jsonc",
+		".config/waybar/arch-uwu.css",
+		".config/kitty/arch-uwu.conf",
+		".config/hypr/arch-uwu.lua",
+	}
+	for _, rel := range old {
+		p := filepath.Join(home, rel)
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte("# old arch-uwu file\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	if before := femboyness.Compute(r.All).Total; before != 0 {
+		t.Fatalf("fresh sandbox score = %d, want 0", before)
+	}
+	plans, skipped, err := engine.Plans(r.All)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(plans) == 0 {
-		t.Fatal("nothing to apply in the sandbox")
+	if len(skipped) != 0 {
+		t.Fatalf("unexpected skipped modules: %v", skipped)
 	}
-	if _, err := engine.Run(context.Background(), bk, "whole rice", plans, nil); err != nil {
+	if len(plans) != len(r.All) {
+		t.Fatalf("planned modules = %d, want %d", len(plans), len(r.All))
+	}
+	bk := &backup.Manager{Root: filepath.Join(home, "bk")}
+	if _, err := engine.Run(context.Background(), bk, "pinkdark test", plans, nil); err != nil {
 		t.Fatal(err)
 	}
-	after := femboyness.Compute(r.All).Total
-	if after <= before {
-		t.Errorf("score did not rise: %d -> %d", before, after)
+
+	if after := femboyness.Compute(r.All).Total; after != femboyness.Max {
+		t.Fatalf("score after apply = %d, want %d", after, femboyness.Max)
 	}
 	again, _, err := engine.Plans(r.All)
 	if err != nil {
@@ -124,14 +129,55 @@ func TestWholeRiceApplyIdempotentAndRemovable(t *testing.T) {
 			t.Errorf("not idempotent: %s still wants to change %s (%s)", p.Module.ID(), c.Path, c.Desc)
 		}
 	}
-	rm, err := engine.RemovePlans(r.All)
+	for _, m := range r.All {
+		th, ok := m.(module.Themed)
+		if !ok || th.Preset() != pinkdark.PresetID {
+			t.Errorf("%s: preset = %v", m.ID(), th)
+		}
+	}
+	for _, rel := range old {
+		if _, err := os.Stat(filepath.Join(home, rel)); err == nil {
+			t.Errorf("old leftover was not removed: %s", rel)
+		}
+	}
+}
+
+// A module whose program is missing is skipped, never an error.
+func TestMissingProgramIsSkipped(t *testing.T) {
+	sandbox(t)
+	// Drop all fake binaries: nothing is installed.
+	t.Setenv("PATH", t.TempDir())
+	r := New()
+	plans, skipped, err := engine.Plans(r.All)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := engine.Run(context.Background(), bk, "defaults", rm, nil); err != nil {
-		t.Fatal(err)
+	if len(plans) != 0 {
+		t.Fatalf("planned %d modules without programs", len(plans))
 	}
-	if end := femboyness.Compute(r.All).Total; end >= after {
-		t.Errorf("Restore Defaults did not lower the score: %d -> %d", after, end)
+	if len(skipped) != len(r.All) {
+		t.Fatalf("skipped = %d, want %d", len(skipped), len(r.All))
+	}
+}
+
+func TestGroupLookup(t *testing.T) {
+	r := New()
+	if len(r.Groups) != 4 {
+		t.Fatalf("groups = %d, want 4", len(r.Groups))
+	}
+	if got := len(r.Group("terminal")); got != 6 {
+		t.Errorf("terminal group = %d modules, want 6", got)
+	}
+	if got := len(r.Group("desktop")); got != 3 {
+		t.Errorf("desktop group = %d modules, want 3", got)
+	}
+	if got := len(r.Group("apps")); got != 3 {
+		t.Errorf("apps group = %d modules, want 3", got)
+	}
+	if r.Group("nope") != nil {
+		t.Error("unknown group must be nil")
+	}
+	if len(r.Paths()) == 0 {
+		t.Error("Paths() is empty")
 	}
 }

@@ -34,13 +34,13 @@ func checks(ok ...bool) []module.Check {
 	return out
 }
 
-func TestWeightsSumTo100(t *testing.T) {
+func TestWeightsSumToMax(t *testing.T) {
 	sum := 0
 	for _, c := range Categories {
 		sum += c.Weight
 	}
-	if sum != 100 {
-		t.Fatalf("weights sum to %d", sum)
+	if sum != Max {
+		t.Fatalf("weights sum to %d, want %d", sum, Max)
 	}
 }
 
@@ -58,21 +58,21 @@ func TestNothingImplementedScoresZero(t *testing.T) {
 
 func TestPartialScoreIsProportional(t *testing.T) {
 	r := Compute([]module.Module{fake{cat: module.CatHyprland, checks: checks(true, true, false, false)}})
-	if r.Total != 8 { // 15 * 2/4 = 7.5 -> 8
+	if r.Total != 75 { // 150 * 2/4 = 75
 		t.Fatalf("total %d", r.Total)
 	}
 }
 
 func TestConsistencyNeedsTwoThemedModules(t *testing.T) {
 	one := Compute([]module.Module{fake{cat: module.CatHyprland, checks: checks(true), preset: "a"}})
-	if one.Total != 15 {
+	if one.Total != 150 {
 		t.Fatalf("one module: %d", one.Total)
 	}
 	same := Compute([]module.Module{
 		fake{cat: module.CatHyprland, checks: checks(true), preset: "a"},
 		fake{cat: module.CatWaybar, checks: checks(true), preset: "a"},
 	})
-	if same.Total != 30 { // 15 + 10 + 5
+	if same.Total != 300 { // 150 + 100 + 50
 		t.Fatalf("same preset: %d", same.Total)
 	}
 	mixed := Compute([]module.Module{
@@ -86,11 +86,11 @@ func TestConsistencyNeedsTwoThemedModules(t *testing.T) {
 
 func TestLevels(t *testing.T) {
 	cases := map[int]string{
-		0: "Vanilla Arch", 10: "Vanilla Arch", 11: "Suspiciously Custom", 25: "Suspiciously Custom",
-		26: "Terminal Enjoyer", 40: "Terminal Enjoyer", 41: "Certified Rice Enthusiast",
-		60: "Certified Rice Enthusiast", 61: "Lavender Developer", 75: "Lavender Developer",
-		76: "Advanced Unixporn Creature", 90: "Advanced Unixporn Creature",
-		91: "Senior Femboy Arch", 99: "Senior Femboy Arch", 100: "Ultimate Arch-Uwu Transcendence",
+		0: "Vanilla Arch", 100: "Vanilla Arch", 110: "Suspiciously Custom", 250: "Suspiciously Custom",
+		260: "Terminal Enjoyer", 400: "Terminal Enjoyer", 410: "Certified Rice Enthusiast",
+		600: "Certified Rice Enthusiast", 610: "PinkDark Developer", 750: "PinkDark Developer",
+		760: "Advanced Unixporn Creature", 900: "Advanced Unixporn Creature",
+		910: "Senior Femboy Arch", 999: "Senior Femboy Arch", 1000: "Ultimate Arch-Uwu Transcendence",
 	}
 	for p, want := range cases {
 		if got := LevelFor(p); got != want {
@@ -125,7 +125,7 @@ func TestConsistencyIsNotInflatedByUnthemedModules(t *testing.T) {
 	}
 }
 
-func TestHundredNeedsEverythingAndCleanIsZero(t *testing.T) {
+func TestMaxNeedsEverythingAndCleanIsZero(t *testing.T) {
 	var full, clean []module.Module
 	for _, c := range Categories {
 		if c.ID == module.CatConsistency {
@@ -134,15 +134,15 @@ func TestHundredNeedsEverythingAndCleanIsZero(t *testing.T) {
 		full = append(full, fake{cat: c.ID, checks: checks(true, true), preset: "p"})
 		clean = append(clean, fake{cat: c.ID, checks: checks(false, false)})
 	}
-	if r := Compute(full); r.Total != 100 {
-		t.Fatalf("everything applied: %d, want 100", r.Total)
+	if r := Compute(full); r.Total != Max {
+		t.Fatalf("everything applied: %d, want %d", r.Total, Max)
 	}
 	if r := Compute(clean); r.Total != 0 {
 		t.Fatalf("clean system: %d, want 0", r.Total)
 	}
 	// one failing check anywhere keeps it below 100
 	full[3] = fake{cat: full[3].Category(), checks: checks(true, false), preset: "p"}
-	if r := Compute(full); r.Total >= 100 {
+	if r := Compute(full); r.Total >= Max {
 		t.Fatalf("a failing check still gave %d", r.Total)
 	}
 }

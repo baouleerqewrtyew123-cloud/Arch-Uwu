@@ -43,11 +43,11 @@ const (
 // info shows a message with a single OK button.
 func (a *App) info(title string, body []string, color RGB) {
 	switch color {
-	case mocha.Red:
+	case pink.Red:
 		a.mood = moodCry
-	case mocha.Green:
+	case pink.Green:
 		a.mood = moodHappy
-	case mocha.Yellow:
+	case pink.Yellow:
 		a.mood = moodCurious
 	}
 	a.modal = &Modal{Title: title, Body: body, Color: color, Buttons: []Button{{Label: "OK"}}}
@@ -130,9 +130,9 @@ func (m *Modal) view(a *App) []string {
 		if r := []rune(t); len(r) > inner-6 {
 			t = "…" + string(r[len(r)-(inner-7):])
 		}
-		lines = append(lines, "", " "+paintB(m.Color, "> ")+paint(mocha.Text, t)+paint(m.Color, "▏"))
+		lines = append(lines, "", " "+paintB(m.Color, "> ")+paint(pink.Text, t)+paint(m.Color, "▏"))
 		lines = append(lines, " "+paint(a.moodColor(), a.mascotFace())+" "+paint(a.preset.Accent, a.mascotShort()))
-		lines = append(lines, "", " "+paint(mocha.Overlay1, "Enter = OK · Esc = cancel"))
+		lines = append(lines, "", " "+paint(pink.Overlay1, "Enter = OK · Esc = cancel"))
 		return place(box(m.Title, lines, modalW, m.Color), modalW)
 	}
 	// Cat mascot inside every dialog: happy on success, crying on errors.
@@ -158,7 +158,7 @@ func (m *Modal) view(a *App) []string {
 		if i == m.Sel {
 			row.WriteString(paintB(m.Color, "[ "+b.Label+" ]"))
 		} else {
-			row.WriteString(paint(mocha.Subtext0, "[ "+b.Label+" ]"))
+			row.WriteString(paint(pink.Subtext0, "[ "+b.Label+" ]"))
 		}
 		idx := i
 		a.hit(boxX+1+x, boxY+1+len(lines), w, 1, func(a *App, ev MouseEvent) {

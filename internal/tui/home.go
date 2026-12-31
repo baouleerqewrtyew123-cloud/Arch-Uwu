@@ -4,39 +4,41 @@ package tui
 
 import (
 	"fmt"
+	"strings"
 	"time"
 
+	"github.com/arch-uwu/arch-uwu/internal/femboyness"
 	"github.com/arch-uwu/arch-uwu/internal/humor"
-	"github.com/arch-uwu/arch-uwu/internal/registry"
+	"github.com/arch-uwu/arch-uwu/internal/module"
+	"github.com/arch-uwu/arch-uwu/internal/pinkdark"
 )
 
 type menuItem struct {
 	label string
-	act   func(a *App) // nil = not implemented yet: shown dimmed, not selectable
+	act   func(a *App) // nil = not available on this system
 }
 
 type home struct {
 	sel    int
-	pend   bool // a leading "1" was typed; a second digit may follow
+	pend   bool // kept for compatibility with old key repeats
 	pendAt time.Time
 }
 
 func newHome() *home { return &home{} }
 
-// items lists the main menu. Entries without an action are NOT buttons: they
-// are rendered dimmed and cannot be selected.
+// items lists the main menu: the four PinkDark config groups plus score,
+// backups, apply-all, about and exit. Everything else (wallpapers, cursor,
+// sounds, animations, SDDM, ...) was removed together with its module.
 func (h *home) items() []menuItem {
 	return []menuItem{
-		{"Desktop Customization", func(a *App) { a.push(newHypr(a)) }},
-		{"Terminal / Bar / Launcher", func(a *App) { a.push(newThemes(a)) }},
-		{"Application Themes", func(a *App) { a.push(newAppThemes(a)) }},
-		{"GTK / Qt Appearance", func(a *App) { a.push(newDesktopThemes(a)) }},
-		{"Wallpapers", func(a *App) { a.push(newWallpapers(a)) }},
-		{"Cursor, Sounds & Login", func(a *App) { a.push(newCursorSounds(a)) }},
-		{"Animation Settings", func(a *App) { a.push(newAnim(a)) }},
+		{"Applications", func(a *App) { a.push(newAppsScreen(a)) }},
+		{"Desktop Customization", func(a *App) { a.push(newThemes(a, a.reg.Groups[0])) }},
+		{"Terminal / Bar / Launcher", func(a *App) { a.push(newThemes(a, a.reg.Groups[1])) }},
+		{"Application Themes", func(a *App) { a.push(newThemes(a, a.reg.Groups[2])) }},
+		{"GTK / Qt Appearance", func(a *App) { a.push(newThemes(a, a.reg.Groups[3])) }},
 		{"Femboyness Breakdown", func(a *App) { a.push(newFemboy()) }},
 		{"Backup & Restore", func(a *App) { a.push(newBackupScreen(a)) }},
-		{"Apply Full Rice", func(a *App) { a.applyAll() }},
+		{"Apply Full PinkDark", func(a *App) { a.applyAll() }},
 		{"About", func(a *App) { a.push(newAbout()) }},
 		{"Exit", func(a *App) { a.quit = true }},
 	}
@@ -60,19 +62,6 @@ func (h *home) jump(n int) {
 	}
 }
 
-func (h *home) digit(d int) {
-	if h.pend && time.Since(h.pendAt) < 900*time.Millisecond && d <= 2 {
-		h.pend = false
-		h.jump(10 + d)
-		return
-	}
-	h.pend = false
-	if d == 1 {
-		h.pend, h.pendAt = true, time.Now()
-	}
-	h.jump(d)
-}
-
 func (h *home) Update(a *App, ev Event) {
 	switch e := ev.(type) {
 	case KeyEvent:
@@ -86,7 +75,9 @@ func (h *home) Update(a *App, ev Event) {
 		case KeyEnd:
 			h.sel = len(h.items()) - 1
 		case KeyEnter:
-			h.items()[h.sel].act(a)
+			if it := h.items()[h.sel]; it.act != nil {
+				it.act(a)
+			}
 		case KeyRune:
 			switch {
 			case e.Rune == 'q':
@@ -95,8 +86,8 @@ func (h *home) Update(a *App, ev Event) {
 				h.move(-1)
 			case e.Rune == 'j':
 				h.move(1)
-			case e.Rune >= '0' && e.Rune <= '9':
-				h.digit(int(e.Rune - '0'))
+			case e.Rune >= '1' && e.Rune <= '9':
+				h.jump(int(e.Rune - '0'))
 			}
 		}
 	case MouseEvent:
@@ -126,12 +117,12 @@ func (h *home) View(a *App) []string {
 	cat = append(cat, "", "")
 	total := a.report.Total
 	info := []string{
-		paintB(acc.Accent, gradient("ARCH-UWU", acc.Accent, acc.Secondary)) + paint(mocha.Overlay1, " v"+Version),
-		paint(mocha.Subtext1, "THE ULTIMATE RICE ENGINE"),
-		paint(mocha.Text, "Your Arch needs more lavender."),
+		paintB(acc.Accent, gradient("ARCH-UWU", acc.Accent, acc.Secondary)) + paint(pink.Overlay1, " v"+Version),
+		paint(pink.Subtext1, "PINKDARK RICE APPLIER"),
+		paint(pink.Text, "Your own configs, applied exactly."),
 		"",
-		paintB(mocha.Text, fmt.Sprintf("FEMBOYNESS: %d%%  ", total)) + bar(float64(total)/100, 24, acc.Accent, mocha.Surface1),
-		paint(acc.Accent, a.report.Level) + paint(mocha.Overlay1, "  ·  preset: ") + paint(mocha.Subtext1, a.presetLabel()),
+		paintB(pink.Text, fmt.Sprintf("FEMBOYNESS: %d/%d  ", total, femboyness.Max)) + bar(float64(total)/float64(femboyness.Max), 24, acc.Accent, pink.Surface1),
+		paint(acc.Accent, a.report.Level) + paint(pink.Overlay1, "  ·  preset: ") + paint(pink.Subtext1, a.preset.Name),
 	}
 	out = append(out, box("", joinCols(cat, info, 14, 0), canvasW, acc.Accent)...)
 
@@ -140,37 +131,34 @@ func (h *home) View(a *App) []string {
 	var rows []string
 	for i, it := range items {
 		label := fmt.Sprintf("[%02d] %s", i+1, it.label)
-		switch {
-		case it.act == nil:
-			rows = append(rows, paint(mocha.Overlay0, "  "+pad(label, 28)+"planned"))
-		case i == h.sel:
+		if i == h.sel {
 			rows = append(rows, paintB(acc.Accent, "▸ "+label))
-		default:
-			rows = append(rows, paint(mocha.Text, "  "+label))
+		} else {
+			rows = append(rows, paint(pink.Text, "  "+label))
 		}
 	}
 	menuTop := len(out) + 1
-	for i, it := range items {
+	for i := range items {
 		idx := i
-		if it.act != nil {
-			a.hit(1, menuTop+i, 38, 1, func(a *App, ev MouseEvent) {
-				if ev.Wheel != 0 {
-					h.move(ev.Wheel)
-					return
-				}
-				h.sel = idx
-				h.items()[idx].act(a)
-			})
-		}
+		a.hit(1, menuTop+i, 38, 1, func(a *App, ev MouseEvent) {
+			if ev.Wheel != 0 {
+				h.move(ev.Wheel)
+				return
+			}
+			h.sel = idx
+			if it := h.items()[idx]; it.act != nil {
+				it.act(a)
+			}
+		})
 	}
 	left := box("Menu", rows, 40, acc.Secondary)
 
-	// Right column: Hyprland status + detected apps.
-	right := append(a.hyprPanel(40), a.appsPanel(40)...)
+	// Right column: PinkDark modules and whether they are applied.
+	right := a.modulesPanel(40)
 	out = append(out, joinCols(left, right, 40, 0)...)
 
 	// Footer with the cat mascot and a meme phrase.
-	out = append(out, a.mascotFooter("↑/↓ move · Enter select · 1-12 jump · click · q quit", canvasW))
+	out = append(out, a.mascotFooter("↑/↓ move · Enter select · 1-9 jump · click · q quit", canvasW))
 	quote := a.mascotQuote()
 	if humor.Enabled && a.tagline != "" {
 		quote += "  ·  " + a.tagline
@@ -179,62 +167,45 @@ func (h *home) View(a *App) []string {
 	return out
 }
 
-func (a *App) presetLabel() string {
-	if a.reg.Hyprland.Preset() == "" {
-		return "none applied"
-	}
-	return a.preset.Name
+// isApplied reports whether the module currently carries the PinkDark preset.
+func isApplied(m module.Module) bool {
+	t, ok := m.(module.Themed)
+	return ok && t.Preset() == pinkdark.PresetID
 }
 
-func (a *App) hyprPanel(w int) []string {
-	d := a.hyprDet
-	var status, cfg string
-	switch {
-	case !d.Installed:
-		status = paint(mocha.Red, "○ not installed")
-	case d.Running:
-		status = paint(mocha.Green, "● running")
-	default:
-		status = paint(mocha.Yellow, "◐ installed, not running")
-	}
-	if d.ConfigFound {
-		cfg = paint(mocha.Green, "✓ Hyprland config found")
-	} else {
-		cfg = paint(mocha.Red, "✗ Hyprland config missing")
-	}
-	preset := paint(mocha.Overlay1, "— not applied")
-	if p := a.reg.Hyprland.Preset(); p != "" {
-		preset = paint(a.preset.Accent, a.preset.Name)
-	}
-	return box("Hyprland", []string{
-		" Status: " + status,
-		" Config: " + cfg,
-		" Preset: " + preset,
-	}, w, mocha.Surface2)
-}
-
-func (a *App) appsPanel(w int) []string {
-	n := 0
-	cells := make([]string, len(registry.Apps))
-	for i, app := range registry.Apps {
-		if a.installed[app.Name] {
-			n++
-			cells[i] = paint(mocha.Green, "● ") + paint(mocha.Text, app.Name)
-		} else {
-			cells[i] = paint(mocha.Overlay0, "○ "+app.Name)
+// modulesPanel lists every PinkDark module with its real on-disk state in
+// two compact columns.
+func (a *App) modulesPanel(w int) []string {
+	cells := make([]string, 0, len(a.reg.All))
+	for _, m := range a.reg.All {
+		d := m.Detect()
+		var mark, name string
+		switch {
+		case !d.Usable():
+			mark = paint(pink.Overlay0, "○")
+			name = paint(pink.Overlay0, m.Name())
+		case isApplied(m):
+			mark = paint(pink.Green, "✓")
+			name = paint(pink.Text, m.Name())
+		default:
+			mark = paint(pink.Yellow, "•")
+			name = paint(pink.Text, m.Name())
 		}
+		cells = append(cells, " "+mark+" "+name)
 	}
-	const cols = 3
+	const cols = 2
 	rows := (len(cells) + cols - 1) / cols
 	body := make([]string, rows)
 	for r := 0; r < rows; r++ {
-		line := " "
+		line := ""
 		for c := 0; c < cols; c++ {
 			if i := c*rows + r; i < len(cells) {
-				line += pad(cells[i], 12)
+				line += pad(cells[i], 19)
+			} else {
+				line += strings.Repeat(" ", 19)
 			}
 		}
 		body[r] = line
 	}
-	return box(fmt.Sprintf("Detected apps %d/%d", n, len(cells)), body, w, mocha.Surface2)
+	return box(fmt.Sprintf("PinkDark modules (%d)", len(a.reg.All)), body, w, pink.Surface2)
 }

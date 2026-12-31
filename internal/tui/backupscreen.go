@@ -107,8 +107,6 @@ func (s *backupScreen) Update(a *App, ev Event) {
 				if len(s.snaps) > 0 {
 					s.fileMode, s.fsel = true, 0
 				}
-			case 'd':
-				s.restoreDefaults(a)
 			}
 		}
 	case MouseEvent:
@@ -155,7 +153,7 @@ func (s *backupScreen) restoreSel(a *App, only []string) {
 		id := snap.ID
 		if needRoot {
 			if err := a.elevate(); err != nil {
-				a.info("Nothing was restored", wrap(err.Error(), 66), mocha.Red)
+				a.info("Nothing was restored", wrap(err.Error(), 66), pink.Red)
 				return
 			}
 		}
@@ -163,17 +161,16 @@ func (s *backupScreen) restoreSel(a *App, only []string) {
 			res, err := engine.RestoreFiles(context.Background(), a.bk, id, only, a.reg.All, p)
 			return func(a *App) {
 				a.Refresh()
-				a.reg.Hyprland.Refresh()
 				s.reload(a)
 				if err != nil {
-					a.info("Restore failed", wrap(err.Error(), 66), mocha.Red)
+					a.info("Restore failed", wrap(err.Error(), 66), pink.Red)
 					return
 				}
 				body := []string{fmt.Sprintf("Backup %s restored.", id), fmt.Sprintf("The state before this restore was saved as %s.", res.SnapshotID)}
 				for _, w := range res.Warnings {
 					body = append(body, "! "+w)
 				}
-				a.info("Restored", body, mocha.Green)
+				a.info("Restored", body, pink.Green)
 			}
 		})
 	})
@@ -188,7 +185,7 @@ func (s *backupScreen) newBackup(a *App) {
 func (s *backupScreen) makeBackup(a *App, name string) {
 	paths := a.reg.Paths()
 	if len(paths) == 0 {
-		a.info("Cannot back up", []string{"No config location could be determined (HOME / XDG_CONFIG_HOME unset)."}, mocha.Red)
+		a.info("Cannot back up", []string{"No config location could be determined (HOME / XDG_CONFIG_HOME unset)."}, pink.Red)
 		return
 	}
 	label := "manual backup"
@@ -198,46 +195,28 @@ func (s *backupScreen) makeBackup(a *App, name string) {
 	engine.WireRoot(a.bk)
 	snap, err := a.bk.Snapshot(label, paths)
 	if err != nil {
-		a.info("Backup failed", wrap(err.Error(), 66), mocha.Red)
+		a.info("Backup failed", wrap(err.Error(), 66), pink.Red)
 		return
 	}
 	s.reload(a)
 	s.sel, s.off = 0, 0
-	a.info("Backup created", []string{fmt.Sprintf("%s (%d files checked)", snap.ID, len(snap.Entries))}, mocha.Green)
-}
-
-func (s *backupScreen) restoreDefaults(a *App) {
-	plans, err := engine.RemovePlans(a.reg.All)
-	if err != nil {
-		a.info("Error", wrap(err.Error(), 66), mocha.Red)
-		return
-	}
-	if len(plans) == 0 {
-		a.info("Nothing to remove", []string{"arch-uwu has not changed anything on this system."}, mocha.Blue)
-		return
-	}
-	body := []string{"Remove everything arch-uwu added. Your own settings are untouched:", ""}
-	body = append(body, a.planLines(plans)...)
-	body = append(body, "", "A backup is made first, so this can be undone.")
-	a.confirm("Restore Defaults", body, "Restore defaults", func(a *App) {
-		a.runPlanSet("Restoring defaults", "restore defaults", false, plans, nil)
-	})
+	a.info("Backup created", []string{fmt.Sprintf("%s (%d files checked)", snap.ID, len(snap.Entries))}, pink.Green)
 }
 
 func (s *backupScreen) View(a *App) []string {
 	acc := a.preset
 	out := []string{
 		" " + paintB(acc.Accent, gradient("Backup & Restore", acc.Accent, acc.Secondary)) +
-			paint(mocha.Overlay1, " - a backup is made automatically before every change"),
+			paint(pink.Overlay1, " - a backup is made automatically before every change"),
 		"",
 	}
 
 	var rows []string
 	switch {
 	case s.err != nil:
-		rows = []string{" " + paint(mocha.Red, "cannot read backups: "+s.err.Error())}
+		rows = []string{" " + paint(pink.Red, "cannot read backups: "+s.err.Error())}
 	case len(s.snaps) == 0:
-		rows = []string{" " + paint(mocha.Overlay1, "No backups yet."), " " + paint(mocha.Overlay1, "The first one appears when you apply something.")}
+		rows = []string{" " + paint(pink.Overlay1, "No backups yet."), " " + paint(pink.Overlay1, "The first one appears when you apply something.")}
 	}
 	end := s.off + backupRows
 	if end > len(s.snaps) {
@@ -250,7 +229,7 @@ func (s *backupScreen) View(a *App) []string {
 		if i == s.sel {
 			rows = append(rows, paintB(acc.Accent, "▸ "+pad(sn.ID, 16)+" "+sn.Label))
 		} else {
-			rows = append(rows, paint(mocha.Text, line))
+			rows = append(rows, paint(pink.Text, line))
 		}
 		a.hit(1, 3+(i-s.off), 42, 1, func(a *App, ev MouseEvent) {
 			if ev.Wheel != 0 {
@@ -267,8 +246,8 @@ func (s *backupScreen) View(a *App) []string {
 	if len(s.snaps) > 0 {
 		sn := s.snaps[s.sel]
 		det = append(det,
-			" "+paint(mocha.Subtext1, sn.Created.Format("2006-01-02 15:04:05")),
-			" "+paint(mocha.Text, truncate(sn.Label, rw-4)), "")
+			" "+paint(pink.Subtext1, sn.Created.Format("2006-01-02 15:04:05")),
+			" "+paint(pink.Text, truncate(sn.Label, rw-4)), "")
 		head := len(det)
 		first := 0
 		if room := backupRows - head; s.fileMode && s.fsel >= room {
@@ -278,21 +257,21 @@ func (s *backupScreen) View(a *App) []string {
 			if i < first {
 				continue
 			}
-			mark := paint(mocha.Green, "↺ ")
+			mark := paint(pink.Green, "↺ ")
 			if !e.Existed {
-				mark = paint(mocha.Yellow, "✕ ")
+				mark = paint(pink.Yellow, "✕ ")
 			}
-			line := " " + mark + paint(mocha.Text, truncate(shortPath(e.Path, a.home), rw-6))
+			line := " " + mark + paint(pink.Text, truncate(shortPath(e.Path, a.home), rw-6))
 			if s.fileMode && i == s.fsel {
 				line = paintB(acc.Accent, " ▸ "+truncate(shortPath(e.Path, a.home), rw-6))
 			}
 			det = append(det, line)
 		}
 		if len(det) > backupRows {
-			det = append(det[:backupRows-1], " "+paint(mocha.Overlay1, "..."))
+			det = append(det[:backupRows-1], " "+paint(pink.Overlay1, "..."))
 		}
 	}
-	right := box("Files in backup", padLines(det, backupRows), rw, mocha.Surface2)
+	right := box("Files in backup", padLines(det, backupRows), rw, pink.Surface2)
 	out = append(out, joinCols(left, right, 44, 1)...)
 
 	// Buttons.
@@ -308,7 +287,6 @@ func (s *backupScreen) View(a *App) []string {
 				s.fileMode, s.fsel = true, 0
 			}
 		}},
-		{"[d] Defaults", s.restoreDefaults},
 	}
 	row, x := " ", 1
 	by := len(out)

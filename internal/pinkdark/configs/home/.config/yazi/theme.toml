@@ -1,0 +1,137 @@
+# PinkDark theme for Yazi — dark plum, pink #ff8ad8, purple #c792ea
+#:schema https://yazi-rs.github.io/schemas/theme.json
+
+[mgr]
+cwd = { fg = "#ff8ad8", bold = true }
+find_keyword = { fg = "#f9e2af", bold = true, italic = true, underline = true }
+find_position = { fg = "#c792ea", bg = "reset", bold = true, italic = true }
+symlink_target = { fg = "#c792ea", italic = true }
+marker_copied = { fg = "#a6e3a1", bg = "#a6e3a1" }
+marker_cut = { fg = "#ff6b9d", bg = "#ff6b9d" }
+marker_marked = { fg = "#89dceb", bg = "#89dceb" }
+marker_selected = { fg = "#f9e2af", bg = "#f9e2af" }
+marker_symbol = "▌"
+count_copied = { fg = "#1b1320", bg = "#a6e3a1" }
+count_cut = { fg = "#1b1320", bg = "#ff6b9d" }
+count_selected = { fg = "#1b1320", bg = "#f9e2af" }
+border_symbol = "│"
+border_style = { fg = "#5c3555" }
+
+[tabs]
+active = { fg = "#1b1320", bg = "#ff8ad8", bold = true }
+inactive = { fg = "#d8a8ff", bg = "#24182b" }
+sep_inner = { open = "", close = "" }
+sep_outer = { open = "", close = "" }
+
+[mode]
+normal_main = { fg = "#1b1320", bg = "#ff8ad8", bold = true }
+normal_alt = { fg = "#ff8ad8", bg = "#24182b" }
+select_main = { fg = "#1b1320", bg = "#c792ea", bold = true }
+select_alt = { fg = "#c792ea", bg = "#24182b" }
+unset_main = { fg = "#1b1320", bg = "#ff6b9d", bold = true }
+unset_alt = { fg = "#ff6b9d", bg = "#24182b" }
+
+[indicator]
+parent = { fg = "#c792ea", reversed = true }
+current = { fg = "#ff8ad8", reversed = true }
+preview = { underline = true }
+padding = { open = "", close = "" }
+
+[status]
+sep_left = { open = "", close = "" }
+sep_right = { open = "", close = "" }
+perm_sep = { fg = "#7a4a6e" }
+perm_type = { fg = "#a6e3a1" }
+perm_read = { fg = "#f9e2af" }
+perm_write = { fg = "#ff6b9d" }
+perm_exec = { fg = "#89dceb" }
+progress_label = { fg = "#ff8ad8", bold = true }
+progress_normal = { fg = "#a6e3a1", bg = "#24182b" }
+progress_error = { fg = "#ff6b9d", bg = "#24182b" }
+
+[which]
+border = { fg = "#c792ea" }
+border_set = { as = "rounded" }
+cols = 3
+mask = { fg = "#ff8ad8", bold = true }
+cand = { fg = "#89dceb" }
+rest = { fg = "#7a4a6e" }
+desc = { fg = "#c792ea" }
+separator = " ➜ "
+separator_style = { fg = "#5c3555" }
+
+[confirm]
+border = { fg = "#c792ea" }
+border_set = { as = "rounded" }
+title = { fg = "#ff8ad8" }
+body = { fg = "#f3e6f1" }
+list = { fg = "#f3e6f1" }
+btn_yes = { fg = "#1b1320", bg = "#ff8ad8", reversed = true }
+btn_no = { fg = "#b9a5b8" }
+btn_labels = [ "  [Y]es  ", "  (N)o  " ]
+
+[spot]
+border = { fg = "#c792ea" }
+border_set = { as = "rounded" }
+title = { fg = "#ff8ad8" }
+tbl_col = { fg = "#c792ea" }
+tbl_cell = { fg = "#f9e2af", reversed = true }
+
+[notify]
+border_set = { as = "rounded" }
+title_info = { fg = "#a6e3a1" }
+title_warn = { fg = "#f9e2af" }
+title_error = { fg = "#ff6b9d" }
+icon_info = ""
+icon_warn = ""
+icon_error = ""
+
+[pick]
+border = { fg = "#c792ea" }
+border_set = { as = "rounded" }
+active = { fg = "#c792ea", bold = true }
+inactive = { fg = "#f3e6f1" }
+
+[input]
+border = { fg = "#c792ea" }
+border_set = { as = "rounded" }
+title = { fg = "#ff8ad8", bold = true }
+value = { fg = "#f3e6f1" }
+hint = { fg = "#7a4a6e", italic = true }
+selected = { fg = "#1b1320", bg = "#ff8ad8", reversed = true }
+
+[cmp]
+border = { fg = "#c792ea" }
+border_set = { as = "rounded" }
+active = { fg = "#1b1320", bg = "#ff8ad8", reversed = true }
+inactive = { fg = "#f3e6f1" }
+icon_file = ""
+icon_folder = ""
+icon_command = ""
+
+[tasks]
+border = { fg = "#c792ea" }
+border_set = { as = "rounded" }
+title = { fg = "#ff8ad8" }
+hovered = { fg = "#c792ea", bold = true }
+
+[help]
+border = { fg = "#c792ea" }
+border_set = { as = "rounded" }
+chord = { fg = "#89dceb" }
+action = { fg = "#f3e6f1" }
+hovered = { fg = "#1b1320", bg = "#ff8ad8", reversed = true, bold = true }
+
+[filetype]
+rules = [
+  { mime = "**/image/*", fg = "#f9e2af" },
+  { mime = "**/{audio,video}/*", fg = "#c792ea" },
+  { mime = "**/application/{zip,rar,7z*,tar,gzip,xz,zstd,bzip*,lzma,compress,archive,cpio,arj,xar,ms-cab*}", fg = "#ff6b9d" },
+  { mime = "**/application/{pdf,doc,rtf}", fg = "#89dceb" },
+  { mime = "vfs/{absent,stale}", fg = "#7a4a6e" },
+  { url = "*", is = "orphan", bg = "#ff6b9d" },
+  { url = "*", is = "exec", fg = "#a6e3a1" },
+  { url = "*", is = "dummy", bg = "#ff6b9d" },
+  { url = "*/", is = "dummy", bg = "#ff6b9d" },
+  { url = "*/", fg = "#89b4fa" },
+]

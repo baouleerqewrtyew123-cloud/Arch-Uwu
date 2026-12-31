@@ -1,0 +1,122 @@
+// PinkDark — thin floating pills on a fully transparent strip
+{
+    "layer": "top",
+    "position": "top",
+    "height": 34,
+    "spacing": 4,
+    "margin-top": 8,
+    "margin-left": 12,
+    "margin-right": 12,
+    "modules-left": [
+        "custom/launcher",
+        "hyprland/workspaces",
+        "hyprland/window"
+    ],
+    "modules-center": [
+        "clock"
+    ],
+    "modules-right": [
+        "cpu",
+        "memory",
+        "temperature",
+        "pulseaudio",
+        "network",
+        "hyprland/language",
+        "tray"
+    ],
+
+    "custom/launcher": {
+        "format": "󰣇",
+        "tooltip": true,
+        "tooltip-format": "Vicinae — поиск приложений",
+        "on-click": "vicinae toggle"
+    },
+
+    "hyprland/workspaces": {
+        "format": "",
+        "all-outputs": true,
+        "active-only": false,
+        "persistent-workspaces": {
+            "*": 5
+        },
+        "on-click": "activate",
+        "on-scroll-up": "hyprctl dispatch workspace e-1",
+        "on-scroll-down": "hyprctl dispatch workspace e+1"
+    },
+
+    "hyprland/window": {
+        "format": "{}",
+        "max-length": 30,
+        "separate-outputs": true
+    },
+
+    "clock": {
+        "format": "<span color='#ff8ad8' weight='700'>{0:%H:%M}</span>  <span color='#b9a5b8'>{0:%d.%m}</span>",
+        "tooltip-format": "<span color='#ff8ad8'><b>{0:%A, %d %B %Y}</b></span>\n<tt>{calendar}</tt>",
+        "calendar": {
+            "mode": "month",
+            "weeks-pos": "right",
+            "format": {
+                "months": "<span color='#ff8ad8'><b>{}</b></span>",
+                "days": "<span color='#f3e6f1'>{}</span>",
+                "weekdays": "<span color='#b9a5b8'><b>{}</b></span>",
+                "today": "<span color='#1b1320' background='#ff8ad8'><b> {} </b></span>"
+            }
+        }
+    },
+
+    "cpu": {
+        "interval": 2,
+        "format": "󰻠 {usage}%",
+        "tooltip": true,
+        "tooltip-format": "CPU  {usage}%"
+    },
+
+    "memory": {
+        "interval": 3,
+        "format": "󰍛 {percentage}%",
+        "tooltip": true,
+        "tooltip-format": "ОЗУ  {used:0.1f} / {total:0.1f} GiB"
+    },
+
+    "temperature": {
+        "interval": 5,
+        "critical-threshold": 80,
+        "format": "󰔏 {temperatureC}°",
+        "format-critical": "󰸁 {temperatureC}°",
+        "tooltip": false
+    },
+
+    "pulseaudio": {
+        "interval": 2,
+        "format": "󰕾 {volume}%",
+        "format-muted": "󰝟 0%",
+        "scroll-step": 5,
+        "on-click": "pactl set-sink-mute @DEFAULT_SINK@ toggle",
+        "on-click-right": "pavucontrol"
+    },
+
+    "network": {
+        "interval": 3,
+        "format-wifi": "󰤨 {signalStrength}%",
+        "format-ethernet": "󰈁 LAN",
+        "format-linked": "󰈁 {ifname}",
+        "format-disconnected": "󰤭 off",
+        "tooltip-format": "{ifname}",
+        "tooltip-format-wifi": "{essid}  {signalStrength}%",
+        "tooltip-format-ethernet": "{ifname}  {ipaddr}",
+        "tooltip-format-disconnected": "Нет сети"
+    },
+
+    "hyprland/language": {
+        "format": "󰌌 {short}",
+        "format-en": "US",
+        "format-ru": "RU"
+    },
+
+    "tray": {
+        "icon-size": 14,
+        "spacing": 5,
+        "show-passive-items": true
+    }
+}

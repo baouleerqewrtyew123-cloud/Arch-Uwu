@@ -18,12 +18,12 @@ var lines = []string{
 	"Your desktop looks expensive. Your budget is still $0.",
 	"Congratulations. You have successfully replaced productivity with customization.",
 	"It compiled on the first try. Said no Go developer ever.",
-	"Free as in freedom, cute as in lavender.",
-	"rm -rf boredom/ && ln -s ~/.config/hypr/arch-uwu.lua .",
+	"Free as in freedom, cute as in pink.",
+	"rm -rf boredom/ && ln -s ~/.config/hypr/hyprland.lua .",
 	"Your dotfiles have more commits than your career.",
 	"Pacman is not a game. Neither is this. (It is a little bit a game.)",
-	"Catppuccin: because #000000 is a lifestyle choice you outgrew.",
-	"The wallpaper is drawn by Go. Yes, really. No, you cannot unsee it.",
+	"PinkDark: because #000000 is a lifestyle choice you outgrew.",
+	"Your configs are embedded in the binary. Yes, really. No, you cannot unsee it.",
 	"Backups made. Courage not included.",
 }
 
@@ -43,12 +43,12 @@ func Success() string {
 	return "Rice applied successfully!"
 }
 
-// Percent returns the "system is now N% femboy" line.
+// Percent returns the "system is now N/1000 femboy" line.
 func Percent(p int) string {
 	if !Enabled {
 		return ""
 	}
-	return "Your system is now " + itoa(p) + "% femboy."
+	return "Your system is now " + itoa(p) + "/1000 femboy."
 }
 
 func itoa(n int) string {

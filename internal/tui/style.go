@@ -14,7 +14,7 @@ type RGB = palette.RGB
 
 const rst = "\x1b[0m"
 
-var mocha = palette.Mocha
+var pink = palette.PinkDark
 
 func fg(c RGB) string { return fmt.Sprintf("\x1b[38;2;%d;%d;%dm", c.R, c.G, c.B) }
 
@@ -129,7 +129,7 @@ func box(title string, body []string, w int, border RGB) []string {
 		t := truncate(" "+title+" ", inner-2)
 		tw := visibleWidth(t)
 		// "╭─" + title + dashes + "╮" must add up to exactly inner+2 cells.
-		top = paint(border, "╭─") + paintB(mocha.Text, t) + paint(border, strings.Repeat("─", inner-1-tw)+"╮")
+		top = paint(border, "╭─") + paintB(pink.Text, t) + paint(border, strings.Repeat("─", inner-1-tw)+"╮")
 	}
 	out := []string{top}
 	for _, l := range body {
@@ -177,4 +177,12 @@ func shortPath(p, home string) string {
 		return "~" + strings.TrimPrefix(p, home)
 	}
 	return p
+}
+
+// padLines appends empty lines until there are n of them.
+func padLines(l []string, n int) []string {
+	for len(l) < n {
+		l = append(l, "")
+	}
+	return l
 }

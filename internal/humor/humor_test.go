@@ -19,7 +19,7 @@ func TestTaglinesAreNonEmptyAndOffSwitchWorks(t *testing.T) {
 }
 
 func TestPercentFormats(t *testing.T) {
-	if got := Percent(100); got != "Your system is now 100% femboy." {
+	if got := Percent(1000); got != "Your system is now 1000/1000 femboy." {
 		t.Fatal(got)
 	}
 }

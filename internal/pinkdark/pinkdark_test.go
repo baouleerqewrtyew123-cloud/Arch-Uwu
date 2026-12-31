@@ -1,0 +1,407 @@
+package pinkdark
+
+import (
+	"errors"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/arch-uwu/arch-uwu/internal/module"
+)
+
+// fakeBin puts executables with the given names into a temp dir and makes it
+// the whole PATH, so tests never look at the real system and never run real
+// reload commands.
+func fakeBin(t *testing.T, names ...string) {
+	t.Helper()
+	dir := t.TempDir()
+	for _, n := range names {
+		p := filepath.Join(dir, n)
+		if err := os.WriteFile(p, []byte("#!/bin/sh\nexit 0\n"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Setenv("PATH", dir)
+}
+
+func sandbox(t *testing.T) string {
+	t.Helper()
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
+	t.Setenv("XDG_DATA_HOME", filepath.Join(home, ".local", "share"))
+	return home
+}
+
+func apply(t *testing.T, changes []module.Change) {
+	t.Helper()
+	for _, c := range changes {
+		if c.Delete {
+			if err := os.Remove(c.Path); err != nil && !errors.Is(err, os.ErrNotExist) {
+				t.Fatal(err)
+			}
+			continue
+		}
+		if err := os.MkdirAll(filepath.Dir(c.Path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(c.Path, c.Content, c.Mode); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+func allOK(checks []module.Check) bool {
+	if len(checks) == 0 {
+		return false
+	}
+	for _, c := range checks {
+		if !c.OK {
+			return false
+		}
+	}
+	return true
+}
+
+func TestKittyPlanApplyAndCheck(t *testing.T) {
+	home := sandbox(t)
+	fakeBin(t, "kitty")
+	m := Kitty()
+	d := m.Detect()
+	if !d.Usable() || d.ConfigDir != home {
+		t.Fatalf("detect = %+v", d)
+	}
+	if m.Preset() != "" {
+		t.Fatalf("preset before apply = %q", m.Preset())
+	}
+	changes, err := m.Plan()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(changes) != 1 || changes[0].Path != filepath.Join(home, ".config/kitty/kitty.conf") {
+		t.Fatalf("changes = %+v", changes)
+	}
+	want, err := configFS.ReadFile("configs/home/.config/kitty/kitty.conf")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(changes[0].Content) != string(want) {
+		t.Fatal("planned kitty.conf differs from the embedded PinkDark file")
+	}
+	apply(t, changes)
+	if again, err := m.Plan(); err != nil || len(again) != 0 {
+		t.Fatalf("not idempotent: %v %v", again, err)
+	}
+	if m.Preset() != PresetID {
+		t.Fatalf("preset after apply = %q", m.Preset())
+	}
+	if !allOK(m.Check()) {
+		t.Fatalf("checks failed after apply: %+v", m.Check())
+	}
+
+	// A modified file must be detected and planned as an update.
+	path := filepath.Join(home, ".config/kitty/kitty.conf")
+	if err := os.WriteFile(path, []byte("tampered\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if m.Preset() != "" {
+		t.Fatal("tampered file must not report the preset")
+	}
+	changes, err = m.Plan()
+	if err != nil || len(changes) != 1 || changes[0].Desc != "update" {
+		t.Fatalf("tampered plan = %+v, %v", changes, err)
+	}
+}
+
+func TestObsoleteFilesAreRemoved(t *testing.T) {
+	home := sandbox(t)
+	fakeBin(t, "fish")
+	old := filepath.Join(home, ".config/fish/conf.d/arch-uwu.fish")
+	if err := os.MkdirAll(filepath.Dir(old), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(old, []byte("# old\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	m := Fish()
+	changes, err := m.Plan()
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for _, c := range changes {
+		if c.Path == old && c.Delete {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("old arch-uwu.fish was not scheduled for deletion: %+v", changes)
+	}
+	apply(t, changes)
+	if _, err := os.Stat(old); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("old arch-uwu.fish still exists: %v", err)
+	}
+	if !allOK(m.Check()) {
+		t.Fatalf("checks after cleanup: %+v", m.Check())
+	}
+}
+
+func TestMissingProgramIsSkipped(t *testing.T) {
+	sandbox(t)
+	t.Setenv("PATH", t.TempDir())
+	m := Kitty()
+	if d := m.Detect(); d.Usable() || d.Note == "" {
+		t.Fatalf("detect = %+v", d)
+	}
+	_, err := m.Plan()
+	var nu *module.NotUsableError
+	if !errors.As(err, &nu) {
+		t.Fatalf("Plan error = %v, want NotUsableError", err)
+	}
+}
+
+func TestFirefoxUsesProfileDir(t *testing.T) {
+	home := sandbox(t)
+	fakeBin(t, "firefox")
+	base := filepath.Join(home, ".config", "mozilla", "firefox")
+	prof := filepath.Join(base, "abc.default")
+	if err := os.MkdirAll(prof, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	ini := "[Profile0]\nName=test\nIsRelative=1\nPath=abc.default\nDefault=1\n"
+	if err := os.WriteFile(filepath.Join(base, "profiles.ini"), []byte(ini), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	m := Firefox()
+	if d := m.Detect(); !d.Usable() || d.ConfigDir != prof {
+		t.Fatalf("detect = %+v", d)
+	}
+	changes, err := m.Plan()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(changes) != 3 {
+		t.Fatalf("want 3 firefox file changes, got %d", len(changes))
+	}
+	for _, c := range changes {
+		if rel, err := filepath.Rel(prof, c.Path); err != nil || rel == ".." || filepath.IsAbs(rel) {
+			t.Fatalf("change %s is outside the profile dir %s", c.Path, prof)
+		}
+	}
+	apply(t, changes)
+	if m.Preset() != PresetID || !allOK(m.Check()) {
+		t.Fatalf("firefox not applied: preset=%q checks=%+v", m.Preset(), m.Check())
+	}
+}
+
+func TestEveryModuleHasEmbeddedFiles(t *testing.T) {
+	mods := []*Module{Hyprland(), Kitty(), Fish(), Fastfetch(), Waybar(), Wofi(), Neovim(), Firefox(), GTK(), KDE(), Kvantum(), Yazi(), OpenCode(), Vicinae(), SDDM(), Zen(), Cursor(), Wallpaper()}
+	for _, m := range mods {
+		if len(m.S.Files) == 0 {
+			t.Errorf("%s has no files", m.ID())
+		}
+		for _, f := range m.S.Files {
+			if f.Body != nil {
+				continue
+			}
+			src := f.Src
+			if src == "" {
+				src = f.Dest
+			}
+			if _, err := configFS.ReadFile("configs/" + src); err != nil {
+				t.Errorf("%s: embedded file %s: %v", m.ID(), src, err)
+			}
+		}
+	}
+}
+
+func TestOpenCodeModule(t *testing.T) {
+	home := sandbox(t)
+	fakeBin(t, "opencode")
+	m := OpenCode()
+	if d := m.Detect(); !d.Usable() {
+		t.Fatalf("detect: %+v", d)
+	}
+	changes, err := m.Plan()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(changes) != 2 {
+		t.Fatalf("planned %d changes, want 2", len(changes))
+	}
+	for _, c := range changes {
+		if !strings.HasPrefix(c.Path, filepath.Join(home, ".config/opencode")) {
+			t.Errorf("unexpected path %s", c.Path)
+		}
+		if c.Root {
+			t.Errorf("user file %s must not be marked root", c.Path)
+		}
+	}
+	apply(t, changes)
+	if m.Preset() != PresetID || !allOK(m.Check()) {
+		t.Fatalf("preset=%q checks=%+v", m.Preset(), m.Check())
+	}
+}
+
+func TestSDDMRootModule(t *testing.T) {
+	home := sandbox(t)
+	fakeBin(t, "sddm")
+	old := SDDMBaseDir
+	SDDMBaseDir = filepath.Join(home, "root")
+	t.Cleanup(func() { SDDMBaseDir = old })
+	if err := os.MkdirAll(filepath.Join(SDDMBaseDir, "usr/share/sddm/themes/silent"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	m := SDDM()
+	if d := m.Detect(); !d.Usable() {
+		t.Fatalf("detect: %+v", d)
+	}
+	changes, err := m.Plan()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(changes) != 3 {
+		t.Fatalf("planned %d changes, want 3", len(changes))
+	}
+	for _, c := range changes {
+		if !c.Root {
+			t.Errorf("SDDM path %s must be marked Root", c.Path)
+		}
+	}
+	apply(t, changes)
+	if m.Preset() != PresetID || !allOK(m.Check()) {
+		t.Fatalf("preset=%q checks=%+v", m.Preset(), m.Check())
+	}
+	// Without the Silent theme directory the module is not usable.
+	SDDMBaseDir = filepath.Join(home, "empty-root")
+	if d := SDDM().Detect(); d.Usable() {
+		t.Fatal("SDDM must be unusable when the Silent theme is not installed")
+	}
+}
+
+func TestZenUsesProfileDir(t *testing.T) {
+	home := sandbox(t)
+	fakeBin(t, "zen-browser")
+	base := filepath.Join(home, ".zen")
+	prof := filepath.Join(base, "zen.default")
+	if err := os.MkdirAll(prof, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	ini := "[Profile0]\nName=default\nIsRelative=1\nPath=zen.default\nDefault=1\n"
+	if err := os.WriteFile(filepath.Join(base, "profiles.ini"), []byte(ini), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	m := Zen()
+	if d := m.Detect(); !d.Usable() || d.ConfigDir != prof {
+		t.Fatalf("detect: %+v", d)
+	}
+	changes, err := m.Plan()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(changes) != 3 {
+		t.Fatalf("planned %d changes, want 3", len(changes))
+	}
+	apply(t, changes)
+	if m.Preset() != PresetID || !allOK(m.Check()) {
+		t.Fatalf("preset=%q checks=%+v", m.Preset(), m.Check())
+	}
+}
+
+// The Fish sudo aliases and the Waybar -> Vicinae launcher are part of the
+// embedded PinkDark configs, not read from the live system.
+func TestEmbeddedSudoAliasesAndVicinae(t *testing.T) {
+	aliases, err := configFS.ReadFile("configs/home/.config/fish/conf.d/aliases.fish")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"alias uwu='sudo'", "alias www='sudo'"} {
+		if !strings.Contains(string(aliases), want) {
+			t.Errorf("embedded aliases.fish is missing %q", want)
+		}
+	}
+	for _, name := range []string{
+		"configs/home/.config/vicinae/settings.json",
+		"configs/home/.local/share/vicinae/themes/pinkdark.toml",
+	} {
+		if _, err := configFS.ReadFile(name); err != nil {
+			t.Errorf("embedded %s: %v", name, err)
+		}
+	}
+	waybar, err := configFS.ReadFile("configs/home/.config/waybar/config.jsonc")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(waybar), `"on-click": "vicinae toggle"`) {
+		t.Error("embedded waybar config does not open Vicinae from the Arch button")
+	}
+	settings, _ := configFS.ReadFile("configs/home/.config/vicinae/settings.json")
+	if !strings.Contains(string(settings), `"name": "pinkdark"`) {
+		t.Error("embedded Vicinae settings do not select the pinkdark theme")
+	}
+}
+
+func TestCursorModuleAppliesTheme(t *testing.T) {
+	home := sandbox(t)
+	fakeBin(t, "hyprctl")
+	m := Cursor()
+	if d := m.Detect(); !d.Usable() {
+		t.Fatalf("detect: %+v", d)
+	}
+	changes, err := m.Plan()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(changes) < 100 {
+		t.Fatalf("cursor theme has only %d files, expected the full set", len(changes))
+	}
+	for _, c := range changes {
+		if !strings.HasPrefix(c.Path, filepath.Join(home, ".local/share/icons/PinkDark/")) {
+			t.Errorf("cursor file outside theme dir: %s", c.Path)
+		}
+	}
+	apply(t, changes)
+	if m.Preset() != PresetID || !allOK(m.Check()) {
+		t.Fatalf("preset=%q checks=%+v", m.Preset(), m.Check())
+	}
+	for _, name := range []string{"manifest.hl", "index.theme", "cursors/default", "hyprcursors/default.hlc"} {
+		if _, err := os.Stat(filepath.Join(home, ".local/share/icons/PinkDark", name)); err != nil {
+			t.Errorf("missing cursor theme file %s: %v", name, err)
+		}
+	}
+}
+
+func TestWallpaperModuleAppliesAllThree(t *testing.T) {
+	home := sandbox(t)
+	fakeBin(t, "hyprpaper")
+	m := Wallpaper()
+	if d := m.Detect(); !d.Usable() {
+		t.Fatalf("detect: %+v", d)
+	}
+	changes, err := m.Plan()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(changes) != 4 {
+		t.Fatalf("planned %d changes, want 4", len(changes))
+	}
+	var conf string
+	for _, c := range changes {
+		switch filepath.Base(c.Path) {
+		case "pinkdark-aurora.png", "pinkdark-neko.png", "pinkdark-grid.png":
+			if len(c.Content) < 1000 {
+				t.Errorf("wallpaper %s looks empty (%d bytes)", c.Path, len(c.Content))
+			}
+		case "hyprpaper.conf":
+			conf = string(c.Content)
+		}
+	}
+	if !strings.Contains(conf, "wallpaper {") || !strings.Contains(conf, filepath.Join(home, ".local/share/arch-uwu/wallpapers/pinkdark-neko.png")) {
+		t.Fatalf("unexpected hyprpaper.conf:\n%s", conf)
+	}
+	apply(t, changes)
+	if m.Preset() != PresetID || !allOK(m.Check()) {
+		t.Fatalf("preset=%q checks=%+v", m.Preset(), m.Check())
+	}
+}
