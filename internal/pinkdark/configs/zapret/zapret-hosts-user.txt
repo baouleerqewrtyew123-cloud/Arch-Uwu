@@ -1,0 +1,25 @@
+# Discord (DPI bypass targets)
+discord.com
+discord.gg
+discord.co
+discord.new
+discord.gift
+discord.gifts
+discord.tools
+discordapp.com
+discordapp.net
+discordapp.io
+discordcdn.com
+discord.media
+discordstatus.com
+discordmerch.com
+discordpartygames.com
+discord-activities.com
+discordactivities.com
+discordsays.com
+discordsez.com
+gateway.discord.gg
+cdn.discordapp.com
+media.discordapp.net
+images-ext-1.discordapp.net
+images-ext-2.discordapp.net

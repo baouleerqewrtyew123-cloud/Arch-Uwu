@@ -22,7 +22,7 @@ if [[ ${EUID} -eq 0 ]]; then
 fi
 
 if command -v pacman >/dev/null 2>&1; then
-    PKG=(kitty fish waybar wofi fastfetch neovim firefox hyprpaper
+    PKG=(kitty fish waybar dunst wofi fastfetch neovim firefox hyprpaper
          wl-clipboard xdg-desktop-portal xdg-desktop-portal-hyprland
          xdg-desktop-portal-gtk)
     log "Проверяю базовые пакеты: ${PKG[*]}"

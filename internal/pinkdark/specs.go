@@ -80,6 +80,17 @@ func Waybar() *Module {
 	})
 }
 
+// Dunst applies the PinkDark notification cards (frosted dark background,
+// pink border, rounded corners, icons).
+func Dunst() *Module {
+	return New(Spec{
+		ID: "dunst", Name: "Dunst", Category: module.CatWaybar,
+		Bin:   []string{"dunst"},
+		Files: homeFiles(".config/dunst/dunstrc"),
+		Reload: [][]string{{"dunstctl", "reload"}},
+	})
+}
+
 // Wofi applies the user's PinkDark wofi config and stylesheet.
 func Wofi() *Module {
 	return New(Spec{
@@ -323,6 +334,29 @@ func Wallpaper() *Module {
 			}},
 		},
 		Reload: [][]string{{"sh", "-c", "pkill -x hyprpaper 2>/dev/null; (hyprpaper >/dev/null 2>&1 &)"}},
+	})
+}
+
+// ZapretBaseDir is the root prefix for zapret files. Production uses "/";
+// tests override it with a temporary directory.
+var ZapretBaseDir = "/"
+
+// Zapret applies the PinkDark zapret (bol-van/zapret) DPI bypass config:
+// nfqws on the WAN interface, hostlist with Discord domains, QUIC and
+// Discord/STUN voice desync. The service itself is enabled by Reload.
+func Zapret() *Module {
+	base := ZapretBaseDir
+	return New(Spec{
+		ID: "zapret", Name: "Zapret", Category: module.CatApps,
+		Bin:     []string{"nfqws"},
+		Sudo:    true,
+		BaseDir: base,
+		NeedDir: filepath.Join(base, "opt/zapret"),
+		Files: []File{
+			{Dest: "opt/zapret/config", Src: "zapret/config"},
+			{Dest: "opt/zapret/ipset/zapret-hosts-user.txt", Src: "zapret/zapret-hosts-user.txt"},
+		},
+		Reload: [][]string{{"sudo", "-n", "systemctl", "enable", "--now", "zapret.service"}},
 	})
 }
 

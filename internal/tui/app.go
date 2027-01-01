@@ -25,7 +25,7 @@ import (
 )
 
 // Version is shown in the UI; main overrides it.
-var Version = "0.7.0"
+var Version = "0.8.0"
 
 // Every screen is laid out on a fixed 80x24 canvas that is centered in the
 // real terminal.

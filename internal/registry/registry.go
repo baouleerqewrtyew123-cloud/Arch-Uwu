@@ -37,6 +37,7 @@ func New() *Registry {
 	fish := pinkdark.Fish()
 	fastfetch := pinkdark.Fastfetch()
 	waybar := pinkdark.Waybar()
+	dunst := pinkdark.Dunst()
 	wofi := pinkdark.Wofi()
 	nvim := pinkdark.Neovim()
 	firefox := pinkdark.Firefox()
@@ -47,6 +48,7 @@ func New() *Registry {
 	opencode := pinkdark.OpenCode()
 	vicinae := pinkdark.Vicinae()
 	sddm := pinkdark.SDDM()
+	zapret := pinkdark.Zapret()
 	zen := pinkdark.Zen()
 
 	groups := []Group{
@@ -61,12 +63,13 @@ func New() *Registry {
 		},
 		{
 			ID: "terminal", Title: "Terminal / Bar / Launcher",
-			Sub: "Kitty · Fish · Fastfetch · Waybar · Wofi · Vicinae",
+			Sub: "Kitty · Fish · Fastfetch · Waybar · Wofi · Dunst",
 			Modules: []module.Module{
 				kitty,
 				fish,
 				fastfetch,
 				waybar,
+				dunst,
 				wofi,
 				vicinae,
 			},
@@ -107,7 +110,8 @@ func New() *Registry {
 		{ID: "hyprpaper", Name: "Hyprpaper", Desc: "Wallpaper daemon for Hyprland", Pkg: "hyprpaper", Theme: "PinkDark", Modules: []module.Module{wallpaper}},
 		{ID: "sddm", Name: "SDDM Theme", Desc: "SDDM + Silent theme with PinkDark config", Pkg: "sddm-silent-theme", NeedPkgs: []string{"sddm"}, ExtraPkgs: []string{"sddm"}, AUR: true, Theme: "PinkDark", Modules: []module.Module{sddm}},
 		{ID: "telegram", Name: "Telegram", Desc: "Telegram Desktop", Pkg: "telegram-desktop", Theme: "Qt / KDE"},
-		{ID: "discord", Name: "Discord", Desc: "Discord", Pkg: "discord", Theme: "GTK"},
+		{ID: "discord", Name: "Discord", Desc: "Discord — chat and voice (unblocked with Zapret)", Pkg: "discord", Theme: "GTK"},
+		{ID: "zapret", Name: "Zapret (DPI bypass)", Desc: "GitHub bol-van/zapret — unblocks Discord and other sites", Pkg: "zapret-git", AUR: true, Theme: "PinkDark", Modules: []module.Module{zapret}},
 		{ID: "keepassxc", Name: "KeePassXC", Desc: "KeePassXC password manager", Pkg: "keepassxc", Theme: "Qt / KDE"},
 		{ID: "opencode", Name: "opencode", Desc: "opencode AI coding agent", Pkg: "opencode", Theme: "PinkDark", Modules: []module.Module{opencode}},
 		{ID: "nvim", Name: "Neovim", Desc: "Neovim + LazyVim", Pkg: "neovim", Theme: "PinkDark", Modules: []module.Module{nvim}},
@@ -122,7 +126,7 @@ func New() *Registry {
 	}
 	// App-only modules (not part of the four config groups) still count for
 	// Femboyness and Apply Full PinkDark.
-	r.All = append(r.All, opencode, sddm, zen)
+	r.All = append(r.All, opencode, sddm, zapret, zen)
 	return r
 }
 

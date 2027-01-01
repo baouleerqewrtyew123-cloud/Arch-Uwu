@@ -1,6 +1,6 @@
 # Maintainer: arch-uwu contributors
 pkgname=arch-uwu
-pkgver=0.7.0
+pkgver=0.8.0
 pkgrel=1
 pkgdesc='TUI that applies the user PinkDark configs on an existing Arch Linux'
 arch=('x86_64' 'aarch64')

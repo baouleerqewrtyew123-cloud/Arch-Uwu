@@ -32,3 +32,9 @@ user_pref("browser.newtabpage.activity-stream.feeds.section.topstories.options",
 user_pref("browser.aboutConfig.showWarning", false);
 user_pref("browser.fullscreen.autohide", true);
 user_pref("toolkit.cosmeticAnimations.enabled", true);
+
+// Reliable browsing with VPN (Quattro provides DNS and blocks IPv6/QUIC)
+user_pref("network.trr.mode", 5);
+user_pref("doh-rollout.mode", 0);
+user_pref("network.http.http3.enable", false);
+user_pref("network.dns.disableIPv6", true);

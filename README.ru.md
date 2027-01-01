@@ -38,7 +38,7 @@ Hyprland-десктопа: `kitty`, `fish`, `waybar`, `wofi`, `fastfetch`, `neov
 Discord/Telegram/Zen Browser и не перезаписывает конфиги — их применяет
 `./arch-uwu`.
 
-## Что применяется (18 модулей)
+## Что применяется (20 модулей)
 
 | Меню | Модуль | Файлы |
 |---|---|---|
@@ -49,6 +49,7 @@ Discord/Telegram/Zen Browser и не перезаписывает конфиги
 | | **Fish** | `~/.config/fish/config.fish`, `conf.d/pink.fish`, `conf.d/aliases.fish` |
 | | **Fastfetch** | `~/.config/fastfetch/config.jsonc` |
 | | **Waybar** | `~/.config/waybar/config.jsonc`, `style.css` |
+| | **Dunst** | `~/.config/dunst/dunstrc` |
 | | **Wofi** | `~/.config/wofi/config`, `style.css` |
 | Application Themes | **Neovim** | `~/.config/nvim/init.lua`, `lua/config/{lazy,keymaps,options,autocmds}.lua`, `lua/plugins/{theme,ui}.lua` |
 | | **Firefox** | `<профиль>/user.js`, `chrome/userChrome.css`, `chrome/userContent.css` |
@@ -60,6 +61,7 @@ Discord/Telegram/Zen Browser и не перезаписывает конфиги
 | | **Vicinae** | `~/.config/vicinae/settings.json`, `~/.local/share/vicinae/themes/pinkdark.toml` |
 | | **Zen Browser** | `<zen-профиль>/user.js`, `chrome/userChrome.css`, `chrome/userContent.css` |
 | | **SDDM Theme** | `/usr/share/sddm/themes/silent/configs/pinkdark.conf`, `metadata.desktop`, `/etc/sddm.conf.d/10-silent.conf` (через sudo) |
+| | **Zapret** | `/opt/zapret/config`, `/opt/zapret/ipset/zapret-hosts-user.txt` (через sudo, включает `zapret.service`) |
 
 ## Вкладка Applications
 
@@ -80,6 +82,7 @@ Discord/Telegram/Zen Browser и не перезаписывает конфиги
 | SDDM Theme | `sddm` + `sddm-silent-theme` (AUR) | `sudo pacman -S --needed --noconfirm sddm && yay -S --needed --noconfirm sddm-silent-theme` | `configs/pinkdark.conf` + `ConfigFile=configs/pinkdark.conf` + `/etc/sddm.conf.d/10-silent.conf` |
 | Telegram | `telegram-desktop` | `sudo pacman -S --needed --noconfirm ...` | цветовая схема Qt / KDE |
 | Discord | `discord` | `sudo pacman -S --needed --noconfirm ...` | GTK-тема (тёмная) |
+| Zapret (DPI bypass) | `zapret-git` (AUR) | `yay -S --needed --noconfirm ...` | конфиг nfqws + хостлист Discord, включает `zapret.service` |
 | KeePassXC | `keepassxc` | `sudo pacman -S --needed --noconfirm ...` | цветовая схема Qt / KDE |
 | opencode | `opencode` | `sudo pacman -S --needed --noconfirm ...` | `cli.json` + `themes/pinkdark.json` |
 | Vicinae | `vicinae-bin` (AUR) | `yay -S --needed --noconfirm ...` | `settings.json` + `themes/pinkdark.toml` |
@@ -116,9 +119,9 @@ Vicinae.
 
 | Пункт | Что делает |
 |---|---|
-| 01 Applications | установить/удалить: Yay, KIO Admin, Yazi, Ark, Wget, GitHub CLI, Go, Python, Vicinae, Hyprpaper, SDDM Theme, Telegram, Discord, KeePassXC, opencode, Neovim, Firefox, Zen Browser, Remove Vim |
+| 01 Applications | установить/удалить: Yay, KIO Admin, Yazi, Ark, Wget, GitHub CLI, Go, Python, Vicinae, Hyprpaper, SDDM Theme, Telegram, Discord, Zapret, KeePassXC, opencode, Neovim, Firefox, Zen Browser, Remove Vim |
 | 02 Desktop Customization | Hyprland, Cursor, Wallpaper |
-| 03 Terminal / Bar / Launcher | Kitty, Fish, Fastfetch, Waybar, Wofi |
+| 03 Terminal / Bar / Launcher | Kitty, Fish, Fastfetch, Waybar, Dunst, Wofi |
 | 04 Application Themes | Neovim, Firefox |
 | 05 GTK / Qt Appearance | GTK, KDE / Qt, Kvantum |
 | 06 Femboyness Breakdown | счёт по категориям и проверкам |
@@ -141,10 +144,10 @@ Vicinae.
 | Категория | Вес | Модули |
 |---|---|---|
 | Hyprland | 150 | Hyprland |
-| Waybar | 100 | Waybar |
+| Waybar | 100 | Waybar, Dunst |
 | Terminal | 150 | Kitty, Fish, Fastfetch, Wofi, Vicinae |
 | GTK / Qt | 150 | GTK, KDE / Qt, Kvantum |
-| Application themes | 200 | Neovim, Firefox, opencode, Zen Browser |
+| Application themes | 200 | Neovim, Firefox, opencode, Zen Browser, Zapret |
 | Login screen | 100 | SDDM Theme |
 | Cursor | 50 | Cursor (PinkDark) |
 | Wallpaper | 50 | Wallpaper (PinkDark) |

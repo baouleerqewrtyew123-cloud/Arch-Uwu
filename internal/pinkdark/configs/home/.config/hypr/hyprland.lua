@@ -257,6 +257,14 @@ local function tier_sync(ctx)
         tierState.view[ws] = new_active_row
     end
 
+    -- The focused window must always stay on the visible tier. This fixes
+    -- windows moved here from another monitor/workspace: the move assigns
+    -- a tier first and the focus flag arrives only afterwards.
+    local focused_rec = active_id and tierState.slots[active_id]
+    if focused_rec and focused_rec.ws == ws and focused_rec.row ~= tierState.view[ws] then
+        tierState.view[ws] = focused_rec.row
+    end
+
     view = tierState.view[ws] or 0
 
     -- never leave the viewport on an empty tier (e.g. after closing the
@@ -311,13 +319,23 @@ hl.layout.register("pinktiers", {
 
         local view = tierState.view[ws] or 0
 
+        -- Hidden tiers live just outside the visible area. Add an extra
+        -- margin so the neighbouring tier never peeks into the gaps above
+        -- or below the visible window (e.g. in the transparent strip
+        -- under the waybar).
+        local offscreen_pad = 256
+
         for _, t in ipairs(ctx.targets) do
             local rec = tierState.slots[tier_win_id(t)]
             if rec and rec.ws == ws then
                 local screen_idx = rec.row - view
+                local offset = 0
+                if screen_idx ~= 0 then
+                    offset = screen_idx * (ctx.area.h + offscreen_pad)
+                end
                 t:place({
                     x = ctx.area.x,
-                    y = ctx.area.y + screen_idx * ctx.area.h,
+                    y = ctx.area.y + offset,
                     w = ctx.area.w,
                     h = ctx.area.h,
                 })
@@ -337,8 +355,11 @@ hl.layout.register("pinktiers", {
         if not ws then return false end
 
         local direction = msg:match("^%S+%s+(%S+)")
+        if direction == "active" then
+            return true
+        end
         if direction ~= "down" and direction ~= "up" then
-            return "pinktiers: expected 'tier down' or 'tier up'"
+            return "pinktiers: expected 'tier down', 'tier up' or 'tier active'"
         end
         local delta = direction == "down" and 1 or -1
 
@@ -594,6 +615,8 @@ hl.curve("quick",          { type = "bezier", points = { {0.15, 0},    {0.1, 1} 
 
 -- Default springs
 hl.curve("easy",           { type = "spring", mass = 1, stiffness = 238.1191, damping = 24.21279333 })
+-- Bouncy spring: used by layers so popups/notifications pop in with recoil
+hl.curve("popBounce",      { type = "spring", mass = 1, stiffness = 320, damping = 16 })
 
 hl.animation({ leaf = "global",        enabled = true,  speed = 10,   bezier = "default" })
 hl.animation({ leaf = "border",        enabled = true,  speed = 5.39, bezier = "easeOutQuint" })
@@ -604,7 +627,7 @@ hl.animation({ leaf = "fadeIn",        enabled = true,  speed = 1.73, bezier = "
 hl.animation({ leaf = "fadeOut",       enabled = true,  speed = 1.46, bezier = "almostLinear" })
 hl.animation({ leaf = "fade",          enabled = true,  speed = 3.03, bezier = "quick" })
 hl.animation({ leaf = "layers",        enabled = true,  speed = 3.81, bezier = "easeOutQuint" })
-hl.animation({ leaf = "layersIn",      enabled = true,  speed = 4.2,  bezier = "easeOutQuint", style = "popin 90%" })
+hl.animation({ leaf = "layersIn",      enabled = true,  speed = 4.2,  spring = "popBounce",    style = "popin 90%" })
 hl.animation({ leaf = "layersOut",     enabled = true,  speed = 1.8,  bezier = "quick",        style = "popin 90%" })
 hl.animation({ leaf = "fadeLayersIn",  enabled = true,  speed = 1.79, bezier = "almostLinear" })
 hl.animation({ leaf = "fadeLayersOut", enabled = true,  speed = 1.39, bezier = "almostLinear" })
@@ -750,6 +773,45 @@ end
 hl.bind(mainMod .. " + S",         hl.dsp.workspace.toggle_special("magic"))
 hl.bind(mainMod .. " + SHIFT + S", hl.dsp.window.move({ workspace = "special:magic" }))
 
+-- Move the focused window sideways to the monitor on the left (mainMod + Ctrl)
+-- or on the right (mainMod + Alt). Hold Super and tap Ctrl / Alt.
+local function move_window_to_monitor(dir)
+    local win = hl.get_active_window()
+    if not win or not win.monitor then return end
+    local cur = win.monitor
+    local target, best = nil, nil
+    for _, m in ipairs(hl.get_monitors()) do
+        if m.id ~= cur.id then
+            local dx = m.x - cur.x
+            if dir < 0 and dx < 0 and (best == nil or dx > best) then
+                best, target = dx, m
+            elseif dir > 0 and dx > 0 and (best == nil or dx < best) then
+                best, target = dx, m
+            end
+        end
+    end
+    if target and target.active_workspace then
+        local ws = target.active_workspace.id or target.active_workspace.name
+        if ws then
+            hl.dispatch(hl.dsp.window.move({ workspace = ws }))
+            hl.dispatch(hl.dsp.layout("tier active"))
+        end
+    end
+end
+
+hl.bind(mainMod .. " + CTRL + Control_L", function() move_window_to_monitor(-1) end)
+hl.bind(mainMod .. " + CTRL + Control_R", function() move_window_to_monitor(-1) end)
+hl.bind(mainMod .. " + ALT + Alt_L",      function() move_window_to_monitor(1) end)
+hl.bind(mainMod .. " + ALT + Alt_R",      function() move_window_to_monitor(1) end)
+
+-- After a move/focus change the active window must be visible in pinktiers.
+hl.on("window.active", function()
+    hl.dispatch(hl.dsp.layout("tier active"))
+end)
+hl.on("window.move_to_workspace", function()
+    hl.dispatch(hl.dsp.layout("tier active"))
+end)
+
 -- Move the focused window between vertical tiers with mainMod + scroll
 hl.bind(mainMod .. " + mouse_down", hl.dsp.layout("tier down"))
 hl.bind(mainMod .. " + mouse_up",   hl.dsp.layout("tier up"))
@@ -834,6 +896,15 @@ hl.layer_rule({
     blur         = true,
     blur_popups  = true,
     ignore_alpha = 0,
+})
+-- Frosted glass и пружинящее появление для уведомлений (dunst)
+hl.layer_rule({
+    name         = "dunst-effects",
+    match        = { namespace = "^notifications$" },
+    blur         = true,
+    blur_popups  = true,
+    ignore_alpha = 0.05,
+    animation    = "popin 62%",
 })
 
 -- Hyprland-run windowrule

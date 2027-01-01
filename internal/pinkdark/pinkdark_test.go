@@ -342,6 +342,78 @@ func TestEmbeddedSudoAliasesAndVicinae(t *testing.T) {
 	}
 }
 
+// The embedded PinkDark configs include the tier off-screen margin (hidden
+// layers must not peek into the gaps) and the bouncy notification animation.
+func TestEmbeddedTierAndNotificationFixes(t *testing.T) {
+	hypr, err := configFS.ReadFile("configs/home/.config/hypr/hyprland.lua")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{
+		"offscreen_pad = 256",
+		"popBounce",
+		`animation    = "popin 62%"`,
+		`namespace = "^notifications$"`,
+		"move_window_to_monitor",
+		`"tier active"`,
+	} {
+		if !strings.Contains(string(hypr), want) {
+			t.Errorf("embedded hyprland.lua is missing %q", want)
+		}
+	}
+	dunst, err := configFS.ReadFile("configs/home/.config/dunst/dunstrc")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"width = 440", "height = (0, 200)", "corner_radius = 16"} {
+		if !strings.Contains(string(dunst), want) {
+			t.Errorf("embedded dunstrc is missing %q", want)
+		}
+	}
+}
+
+// The embedded zapret config targets Discord on the WAN interface, and the
+// embedded Firefox user.js keeps the browser compatible with Quattro VPN.
+func TestEmbeddedZapretAndFirefoxVPNSettings(t *testing.T) {
+	zapret, err := configFS.ReadFile("configs/zapret/config")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{
+		"NFQWS_ENABLE=1",
+		"MODE_FILTER=hostlist",
+		"IFACE_WAN=enp7s0",
+		"NFQWS_PORTS_UDP=443,50000-50099",
+		"--filter-l7=discord,stun",
+	} {
+		if !strings.Contains(string(zapret), want) {
+			t.Errorf("embedded zapret config is missing %q", want)
+		}
+	}
+	hosts, err := configFS.ReadFile("configs/zapret/zapret-hosts-user.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"discord.com", "discord.gg", "gateway.discord.gg"} {
+		if !strings.Contains(string(hosts), want) {
+			t.Errorf("embedded zapret hostlist is missing %q", want)
+		}
+	}
+	ff, err := configFS.ReadFile("configs/firefox/user.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{
+		`user_pref("network.trr.mode", 5);`,
+		`user_pref("network.http.http3.enable", false);`,
+		`user_pref("network.dns.disableIPv6", true);`,
+	} {
+		if !strings.Contains(string(ff), want) {
+			t.Errorf("embedded Firefox user.js is missing %q", want)
+		}
+	}
+}
+
 func TestCursorModuleAppliesTheme(t *testing.T) {
 	home := sandbox(t)
 	fakeBin(t, "hyprctl")

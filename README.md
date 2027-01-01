@@ -36,7 +36,7 @@ go build -o arch-uwu ./cmd/arch-uwu
 `hyprpaper`, `wl-clipboard`, `xdg-desktop-portal*`. It does not install Discord/Telegram/
 Zen Browser and does not overwrite configs — apply them with `./arch-uwu`.
 
-## What is applied (18 modules)
+## What is applied (20 modules)
 
 | Menu | Module | Files |
 |---|---|---|
@@ -47,6 +47,7 @@ Zen Browser and does not overwrite configs — apply them with `./arch-uwu`.
 | | **Fish** | `~/.config/fish/config.fish`, `conf.d/pink.fish`, `conf.d/aliases.fish` |
 | | **Fastfetch** | `~/.config/fastfetch/config.jsonc` |
 | | **Waybar** | `~/.config/waybar/config.jsonc`, `style.css` |
+| | **Dunst** | `~/.config/dunst/dunstrc` |
 | | **Wofi** | `~/.config/wofi/config`, `style.css` |
 | Application Themes | **Neovim** | `~/.config/nvim/init.lua`, `lua/config/{lazy,keymaps,options,autocmds}.lua`, `lua/plugins/{theme,ui}.lua` |
 | | **Firefox** | `<profile>/user.js`, `chrome/userChrome.css`, `chrome/userContent.css` |
@@ -58,6 +59,7 @@ Zen Browser and does not overwrite configs — apply them with `./arch-uwu`.
 | | **Vicinae** | `~/.config/vicinae/settings.json`, `~/.local/share/vicinae/themes/pinkdark.toml` |
 | | **Zen Browser** | `<zen profile>/user.js`, `chrome/userChrome.css`, `chrome/userContent.css` |
 | | **SDDM Theme** | `/usr/share/sddm/themes/silent/configs/pinkdark.conf`, `metadata.desktop`, `/etc/sddm.conf.d/10-silent.conf` (via sudo) |
+| | **Zapret** | `/opt/zapret/config`, `/opt/zapret/ipset/zapret-hosts-user.txt` (via sudo, enables `zapret.service`) |
 
 ## Applications tab
 
@@ -78,6 +80,7 @@ The first menu item installs and removes the daily programs. Every row shows
 | SDDM Theme | `sddm` + `sddm-silent-theme` (AUR) | `sudo pacman -S --needed --noconfirm sddm && yay -S --needed --noconfirm sddm-silent-theme` | `configs/pinkdark.conf` + `ConfigFile=configs/pinkdark.conf` + `/etc/sddm.conf.d/10-silent.conf` |
 | Telegram | `telegram-desktop` | `sudo pacman -S --needed --noconfirm ...` | Qt / KDE color scheme |
 | Discord | `discord` | `sudo pacman -S --needed --noconfirm ...` | GTK (dark) theme |
+| Zapret (DPI bypass) | `zapret-git` (AUR) | `yay -S --needed --noconfirm ...` | nfqws config + Discord hostlist, enables `zapret.service` |
 | KeePassXC | `keepassxc` | `sudo pacman -S --needed --noconfirm ...` | Qt / KDE color scheme |
 | opencode | `opencode` | `sudo pacman -S --needed --noconfirm ...` | `cli.json` + `themes/pinkdark.json` |
 | Vicinae | `vicinae-bin` (AUR) | `yay -S --needed --noconfirm ...` | `settings.json` + `themes/pinkdark.toml` |
@@ -114,9 +117,9 @@ Applying also removes the leftovers of the previous arch-uwu version:
 
 | Item | What it does |
 |---|---|
-| 01 Applications | install/remove: Yay, KIO Admin, Yazi, Ark, Wget, GitHub CLI, Go, Python, Vicinae, Hyprpaper, SDDM Theme, Telegram, Discord, KeePassXC, opencode, Neovim, Firefox, Zen Browser, Remove Vim |
+| 01 Applications | install/remove: Yay, KIO Admin, Yazi, Ark, Wget, GitHub CLI, Go, Python, Vicinae, Hyprpaper, SDDM Theme, Telegram, Discord, Zapret, KeePassXC, opencode, Neovim, Firefox, Zen Browser, Remove Vim |
 | 02 Desktop Customization | Hyprland, Cursor, Wallpaper |
-| 03 Terminal / Bar / Launcher | Kitty, Fish, Fastfetch, Waybar, Wofi |
+| 03 Terminal / Bar / Launcher | Kitty, Fish, Fastfetch, Waybar, Dunst, Wofi |
 | 04 Application Themes | Neovim, Firefox |
 | 05 GTK / Qt Appearance | GTK, KDE / Qt, Kvantum |
 | 06 Femboyness Breakdown | category score and checks |
@@ -139,10 +142,10 @@ entirely or file by file.
 | Category | Weight | Modules |
 |---|---|---|
 | Hyprland | 150 | Hyprland |
-| Waybar | 100 | Waybar |
+| Waybar | 100 | Waybar, Dunst |
 | Terminal | 150 | Kitty, Fish, Fastfetch, Wofi, Vicinae |
 | GTK / Qt | 150 | GTK, KDE / Qt, Kvantum |
-| Application themes | 200 | Neovim, Firefox, opencode, Zen Browser |
+| Application themes | 200 | Neovim, Firefox, opencode, Zen Browser, Zapret |
 | Login screen | 100 | SDDM Theme |
 | Cursor | 50 | Cursor (PinkDark) |
 | Wallpaper | 50 | Wallpaper (PinkDark) |

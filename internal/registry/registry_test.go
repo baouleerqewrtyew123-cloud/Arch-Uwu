@@ -20,8 +20,9 @@ func fakeBinaries(t *testing.T) string {
 	t.Helper()
 	dir := t.TempDir()
 	for _, name := range []string{
-		"hyprland", "hyprctl", "kitty", "fish", "fastfetch", "waybar", "wofi",
+		"hyprland", "hyprctl", "kitty", "fish", "fastfetch", "waybar", "dunst", "dunstctl", "wofi",
 		"nvim", "firefox", "yazi", "opencode", "vicinae", "sddm", "zen-browser", "hyprpaper",
+		"nfqws", "systemctl",
 		"gtk-update-icon-cache", "kwriteconfig6", "kvantummanager", "pkill",
 	} {
 		p := filepath.Join(dir, name)
@@ -65,6 +66,14 @@ func sandbox(t *testing.T) string {
 	if err := os.MkdirAll(filepath.Join(pinkdark.SDDMBaseDir, "usr/share/sddm/themes/silent"), 0o755); err != nil {
 		t.Fatal(err)
 	}
+
+	// Zapret also lives outside $HOME (in /opt/zapret).
+	oldZapret := pinkdark.ZapretBaseDir
+	pinkdark.ZapretBaseDir = filepath.Join(home, "root")
+	t.Cleanup(func() { pinkdark.ZapretBaseDir = oldZapret })
+	if err := os.MkdirAll(filepath.Join(pinkdark.ZapretBaseDir, "opt/zapret"), 0o755); err != nil {
+		t.Fatal(err)
+	}
 	return home
 }
 
@@ -74,11 +83,11 @@ func sandbox(t *testing.T) string {
 func TestApplyAllPinkDarkIsIdempotent(t *testing.T) {
 	home := sandbox(t)
 	r := New()
-	if len(r.All) != 18 {
-		t.Fatalf("registered modules = %d, want 18", len(r.All))
+	if len(r.All) != 20 {
+		t.Fatalf("registered modules = %d, want 20", len(r.All))
 	}
-	if len(r.Apps) != 19 {
-		t.Fatalf("applications = %d, want 19", len(r.Apps))
+	if len(r.Apps) != 20 {
+		t.Fatalf("applications = %d, want 20", len(r.Apps))
 	}
 
 	// Simulate old arch-uwu leftovers that must disappear on apply.
@@ -165,8 +174,8 @@ func TestGroupLookup(t *testing.T) {
 	if len(r.Groups) != 4 {
 		t.Fatalf("groups = %d, want 4", len(r.Groups))
 	}
-	if got := len(r.Group("terminal")); got != 6 {
-		t.Errorf("terminal group = %d modules, want 6", got)
+	if got := len(r.Group("terminal")); got != 7 {
+		t.Errorf("terminal group = %d modules, want 7", got)
 	}
 	if got := len(r.Group("desktop")); got != 3 {
 		t.Errorf("desktop group = %d modules, want 3", got)
