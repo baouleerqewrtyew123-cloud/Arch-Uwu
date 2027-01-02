@@ -1,10 +1,10 @@
 // Package registry is the ONE place where PinkDark modules and Applications
 // entries are wired in.
 //
-// Config groups cover the desktop itself: Hyprland, Hyprlock, Kitty, Fish,
+// Config groups cover the desktop itself: Hyprland, Kitty, Fish,
 // Fastfetch, Waybar, SwayNC, Wofi, Neovim, Firefox, GTK, KDE/Qt and Kvantum.
 // The Applications list adds the user's daily programs with install/remove
-// actions and their PinkDark modules (Hyprlock, opencode, Neovim, Firefox,
+// actions and their PinkDark modules (SDDM theme, opencode, Neovim, Firefox,
 // Zen Browser, NVIDIA OpenCL).
 package registry
 
@@ -32,7 +32,6 @@ type Registry struct {
 // New builds the registry with fresh module instances.
 func New() *Registry {
 	hypr := pinkdark.Hyprland()
-	hyprlock := pinkdark.Hyprlock()
 	cursor := pinkdark.Cursor()
 	wallpaper := pinkdark.Wallpaper()
 	kitty := pinkdark.Kitty()
@@ -49,6 +48,7 @@ func New() *Registry {
 	kvantum := pinkdark.Kvantum()
 	opencode := pinkdark.OpenCode()
 	vicinae := pinkdark.Vicinae()
+	sddm := pinkdark.SDDM()
 	zapret := pinkdark.Zapret()
 	clipboard := pinkdark.Clipboard()
 	zen := pinkdark.Zen()
@@ -56,10 +56,9 @@ func New() *Registry {
 	groups := []Group{
 		{
 			ID: "desktop", Title: "Desktop Customization",
-			Sub: "Hyprland · Hyprlock · Cursor · Wallpaper",
+			Sub: "Hyprland · Cursor · Wallpaper",
 			Modules: []module.Module{
 				hypr,
-				hyprlock,
 				cursor,
 				wallpaper,
 			},
@@ -114,7 +113,7 @@ func New() *Registry {
 		{ID: "python", Name: "Python", Desc: "Python 3", Pkg: "python", Theme: "—"},
 		{ID: "vicinae", Name: "Vicinae", Desc: "Launcher opened by the Arch button on Waybar", Pkg: "vicinae-bin", AUR: true, Theme: "PinkDark", Modules: []module.Module{vicinae}},
 		{ID: "hyprpaper", Name: "Hyprpaper", Desc: "Wallpaper daemon for Hyprland", Pkg: "hyprpaper", Theme: "PinkDark", Modules: []module.Module{wallpaper}},
-		{ID: "hyprlock", Name: "Hyprlock", Desc: "PinkDark lock screen: clock, date, glass password field, transparent player with seek bar + Hypridle", Pkg: "hyprlock", NeedPkgs: []string{"hypridle", "playerctl"}, ExtraPkgs: []string{"hypridle", "playerctl"}, Theme: "PinkDark", Modules: []module.Module{hyprlock}},
+		{ID: "sddm", Name: "SDDM Theme", Desc: "SDDM + Silent theme with PinkDark config", Pkg: "sddm-silent-theme", NeedPkgs: []string{"sddm"}, ExtraPkgs: []string{"sddm"}, AUR: true, Theme: "PinkDark", Modules: []module.Module{sddm}},
 		{ID: "opencl-nvidia", Name: "OpenCL (NVIDIA)", Desc: "OpenCL only for NVIDIA GPUs: opencl-nvidia + ocl-icd; does nothing on other GPUs", Pkg: "ocl-icd", NeedPkgs: []string{"opencl-nvidia"}, ExtraPkgs: []string{"opencl-nvidia"}, Cmd: []string{"sh", "-c", `if command -v nvidia-smi >/dev/null 2>&1 || (command -v lspci >/dev/null 2>&1 && lspci -nn | grep -iE '(vga|3d|display)' | grep -qi nvidia); then exec sudo -n pacman -S --needed --noconfirm ocl-icd opencl-nvidia; else echo "NVIDIA GPU не найден — OpenCL NVIDIA не требуется."; exit 1; fi`}, Theme: "—"},
 		{ID: "telegram", Name: "Telegram", Desc: "Telegram Desktop", Pkg: "telegram-desktop", Theme: "Qt / KDE"},
 		{ID: "discord", Name: "Discord", Desc: "Discord — chat and voice (unblocked with Zapret)", Pkg: "discord", Theme: "GTK"},
@@ -133,7 +132,7 @@ func New() *Registry {
 	}
 	// App-only modules (not part of the four config groups) still count for
 	// Femboyness and Apply Full PinkDark.
-	r.All = append(r.All, opencode, zapret, clipboard, zen)
+	r.All = append(r.All, opencode, sddm, zapret, clipboard, zen)
 	return r
 }
 

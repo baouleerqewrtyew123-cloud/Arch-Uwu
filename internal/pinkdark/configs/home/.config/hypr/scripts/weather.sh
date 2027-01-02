@@ -194,7 +194,7 @@ plain_temp="$temp°"
 
 case "$MODE" in
     icon)
-        # Big condition-coloured Nerd Font icon for the Hyprlock weather card.
+        # Big condition-coloured Nerd Font icon for the lock-screen weather card.
         printf "<span foreground='%s'>%s</span>" "$color" "$icon"
         ;;
     temp)

@@ -25,31 +25,22 @@ func Hyprland() *Module {
 			".config/hypr/hyprland.lua",
 			".config/hypr/scripts/hyprshot-arch-uwu.sh",
 		),
-		Obsolete: []string{".config/hypr/arch-uwu.lua", ".config/hypr/arch-uwu.conf"},
-		Reload:   [][]string{{"hyprctl", "reload"}},
-	})
-}
-
-// Hyprlock applies the PinkDark lock screen (layout inspired by
-// FireDrop6000/hyprland-mydots): huge clock + Russian date, sharp PinkDark
-// lock wallpaper, a slim glass password field, a compact transparent music
-// player with seek bar and clickable controls, and corner status icons.
-// Hypridle locks the session after 5 minutes of inactivity.
-func Hyprlock() *Module {
-	return New(Spec{
-		ID: "hyprlock", Name: "Hyprlock", Category: module.CatLogin,
-		Bin: []string{"hyprlock", "hypridle", "playerctl"},
-		Files: []File{
-			{Dest: ".config/hypr/hyprlock.conf", Src: "home/.config/hypr/hyprlock.conf"},
-			{Dest: ".config/hypr/hypridle.conf", Src: "home/.config/hypr/hypridle.conf"},
-			{Dest: ".config/Scripts/player-status", Src: "home/.config/Scripts/player-status"},
-			{Dest: ".config/Scripts/network-status", Src: "home/.config/Scripts/network-status"},
-			{Dest: ".config/Scripts/layout-status", Src: "home/.config/Scripts/layout-status"},
-			{Dest: ".config/Scripts/battery-status", Src: "home/.config/Scripts/battery-status"},
-			{Dest: "Pictures/Wallpaper/current_wallpaper.png", Src: "wallpapers/lockscreen.png"},
+		Obsolete: []string{
+			".config/hypr/arch-uwu.lua",
+			".config/hypr/arch-uwu.conf",
+			".config/hypr/hyprlock.conf",
+			".config/hypr/hypridle.conf",
+			".config/Scripts/player-status",
+			".config/Scripts/network-status",
+			".config/Scripts/layout-status",
+			".config/Scripts/battery-status",
+			".config/Scripts/song-status",
+			".config/hypr/arch-uwu-lock.conf",
 		},
-		Obsolete: []string{".config/Scripts/song-status", ".config/hypr/arch-uwu-lock.conf"},
-		Reload:   [][]string{{"sh", "-c", "pkill -x hypridle 2>/dev/null; (hypridle >/dev/null 2>&1 &)"}},
+		Reload: [][]string{
+			{"pkill", "-x", "hypridle"},
+			{"hyprctl", "reload"},
+		},
 	})
 }
 
@@ -413,6 +404,27 @@ func Zapret() *Module {
 			{Dest: "opt/zapret/ipset/zapret-hosts-user.txt", Src: "zapret/zapret-hosts-user.txt"},
 		},
 		Reload: [][]string{{"sudo", "-n", "systemctl", "enable", "--now", "zapret.service"}},
+	})
+}
+
+// SDDMBaseDir is the root prefix for SDDM files. Production uses "/"; tests
+// override it with a temporary directory.
+var SDDMBaseDir = "/"
+
+// SDDM applies the PinkDark config to the Silent SDDM theme and selects it.
+func SDDM() *Module {
+	base := SDDMBaseDir
+	return New(Spec{
+		ID: "sddm", Name: "SDDM Theme", Category: module.CatLogin,
+		Bin:     []string{"sddm"},
+		Sudo:    true,
+		BaseDir: base,
+		NeedDir: filepath.Join(base, "usr/share/sddm/themes/silent"),
+		Files: []File{
+			{Dest: "usr/share/sddm/themes/silent/configs/pinkdark.conf", Src: "sddm/usr/share/sddm/themes/silent/configs/pinkdark.conf"},
+			{Dest: "usr/share/sddm/themes/silent/metadata.desktop", Src: "sddm/usr/share/sddm/themes/silent/metadata.desktop"},
+			{Dest: "etc/sddm.conf.d/10-silent.conf", Src: "sddm/etc/sddm.conf.d/10-silent.conf"},
+		},
 	})
 }
 

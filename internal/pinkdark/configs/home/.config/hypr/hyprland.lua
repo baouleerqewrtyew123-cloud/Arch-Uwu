@@ -134,12 +134,20 @@ local function tier_set_tag(target, row)
     hl.dispatch(hl.dsp.window.tag({ window = w, tag = "pinktier:" .. tostring(row) }))
 end
 
-local function tier_sync(ctx)
+local function tier_sync(ctx, allow_active_fallback)
     local ws = nil
     local present = {}
     for _, t in ipairs(ctx.targets) do
         present[tier_win_id(t)] = t
         if not ws then ws = tier_ws_key(t) end
+    end
+    -- An empty workspace has no targets, so derive its key from the active
+    -- workspace when a layout message (layer/window switch) is sent to it.
+    if not ws and allow_active_fallback then
+        local active = hl.get_active_workspace()
+        if active then
+            ws = tostring(active.id or active.name or "ws")
+        end
     end
     if not ws then return nil end
 
@@ -311,7 +319,7 @@ hl.layout.register("pinktiers", {
     end,
 
     layout_msg = function(ctx, msg)
-        local ws = tier_sync(ctx)
+        local ws = tier_sync(ctx, true)
         if not ws then return false end
 
         local cmd, arg = msg:match("^(%S+)%s*(%S*)")
@@ -450,8 +458,6 @@ hl.on("hyprland.start", function ()
     hl.exec_cmd("hyprpaper")
     -- Clipboard history (Super + V opens cliphist + rofi-wayland)
     hl.exec_cmd("wl-paste --watch cliphist store")
-    -- Idle daemon: locks with Hyprlock after 5 minutes (Super + L locks now)
-    hl.exec_cmd("hypridle")
 end)
 
 
@@ -697,11 +703,11 @@ local mainMod = "SUPER" -- Sets "Windows" key as main modifier
 hl.bind(mainMod .. " + Q", hl.dsp.window.close())
 hl.bind(mainMod .. " + T", hl.dsp.exec_cmd(terminal))
 hl.bind(mainMod .. " + B", hl.dsp.exec_cmd(browser))
-hl.bind(mainMod .. " + M", hl.dsp.exec_cmd("command -v hyprshutdown >/dev/null 2>&1 && hyprshutdown || hyprctl dispatch 'hl.dsp.exit()'"))
+hl.bind(mainMod .. " + M", hl.dsp.exit())
 hl.bind(mainMod .. " + E", hl.dsp.exec_cmd(fileManager))
 hl.bind(mainMod .. " + SHIFT + V", hl.dsp.window.float({ action = "toggle" }))
--- Lock the screen with the PinkDark Hyprlock (time, date, weather, password).
-hl.bind(mainMod .. " + L", hl.dsp.exec_cmd("hyprlock"))
+-- Return to the SDDM login screen (ends the Hyprland session; SDDM locks after logout).
+hl.bind(mainMod .. " + L", hl.dsp.exit())
 
 -- Clipboard history (cliphist + rofi-wayland, PinkDark frosted glass) on Super + V.
 -- Remembers the active window class so the picked item is pasted into the field

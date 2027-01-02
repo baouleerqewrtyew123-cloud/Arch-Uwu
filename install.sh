@@ -40,7 +40,7 @@ has_nvidia_gpu() {
 
 if command -v pacman >/dev/null 2>&1; then
     PKG=(kitty fish waybar swaync rofi cliphist wtype jq curl wofi fastfetch neovim firefox hyprpaper
-         hyprlock hypridle playerctl hyprshot hyprpicker wl-clipboard xdg-desktop-portal
+         hyprshot hyprpicker wl-clipboard xdg-desktop-portal
          xdg-desktop-portal-hyprland xdg-desktop-portal-gtk)
     if has_nvidia_gpu; then
         PKG+=(opencl-nvidia ocl-icd)

@@ -27,8 +27,8 @@ type home struct {
 func newHome() *home { return &home{} }
 
 // items lists the main menu: the four PinkDark config groups plus score,
-// backups, apply-all, about and exit. Everything else (wallpapers, cursor,
-// sounds, animations, SDDM theme, ...) was removed together with its module.
+// backups, apply-all, about and exit. Everything else (sounds, animations,
+// ...) was removed together with its module.
 func (h *home) items() []menuItem {
 	return []menuItem{
 		{"Applications", func(a *App) { a.push(newAppsScreen(a)) }},

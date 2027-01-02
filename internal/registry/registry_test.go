@@ -21,8 +21,8 @@ func fakeBinaries(t *testing.T) string {
 	t.Helper()
 	dir := t.TempDir()
 	for _, name := range []string{
-		"hyprland", "hyprctl", "hyprlock", "hypridle", "playerctl", "kitty", "fish", "fastfetch", "waybar", "swaync", "swaync-client", "rofi", "cliphist", "wl-copy", "wtype", "jq", "wofi",
-		"nvim", "firefox", "yazi", "opencode", "vicinae", "zen-browser", "hyprpaper",
+		"hyprland", "hyprctl", "kitty", "fish", "fastfetch", "waybar", "swaync", "swaync-client", "rofi", "cliphist", "wl-copy", "wtype", "jq", "wofi",
+		"nvim", "firefox", "yazi", "opencode", "vicinae", "sddm", "zen-browser", "hyprpaper",
 		"nfqws", "systemctl",
 		"gtk-update-icon-cache", "kwriteconfig6", "kvantummanager", "pkill",
 	} {
@@ -58,6 +58,14 @@ func sandbox(t *testing.T) string {
 		if err := os.WriteFile(filepath.Join(base, "profiles.ini"), []byte(ini), 0o644); err != nil {
 			t.Fatal(err)
 		}
+	}
+
+	// SDDM writes outside $HOME, so tests point its root at a temp dir.
+	oldRoot := pinkdark.SDDMBaseDir
+	pinkdark.SDDMBaseDir = filepath.Join(home, "root")
+	t.Cleanup(func() { pinkdark.SDDMBaseDir = oldRoot })
+	if err := os.MkdirAll(filepath.Join(pinkdark.SDDMBaseDir, "usr/share/sddm/themes/silent"), 0o755); err != nil {
+		t.Fatal(err)
 	}
 
 	// Zapret lives outside $HOME (in /opt/zapret).
@@ -162,17 +170,20 @@ func TestMissingProgramIsSkipped(t *testing.T) {
 	}
 }
 
-func TestHyprlockAndOpenCLApplications(t *testing.T) {
+func TestSDDMAndOpenCLApplications(t *testing.T) {
 	r := New()
-	var opencl, hyprlock, sddm bool
+	var opencl, sddm, hyprlock bool
 	for _, e := range r.Apps {
 		switch e.ID {
-		case "hyprlock":
-			hyprlock = true
-			if e.Pkg != "hyprlock" || len(e.Modules) != 1 || e.Modules[0].ID() != "hyprlock" {
-				t.Errorf("unexpected hyprlock entry: %+v", e)
+		case "sddm":
+			sddm = true
+			if e.Pkg != "sddm-silent-theme" || !e.AUR || len(e.Modules) != 1 || e.Modules[0].ID() != "sddm" {
+				t.Errorf("unexpected sddm entry: %+v", e)
 			}
-			for _, want := range []string{"hypridle", "playerctl"} {
+			if e.Theme != "PinkDark" {
+				t.Errorf("sddm theme = %q, want PinkDark", e.Theme)
+			}
+			for _, want := range []string{"sddm"} {
 				found := false
 				for _, p := range append(append([]string{}, e.NeedPkgs...), e.ExtraPkgs...) {
 					if p == want {
@@ -180,9 +191,11 @@ func TestHyprlockAndOpenCLApplications(t *testing.T) {
 					}
 				}
 				if !found {
-					t.Errorf("hyprlock entry is missing dependency %q", want)
+					t.Errorf("sddm entry is missing dependency %q", want)
 				}
 			}
+		case "hyprlock":
+			hyprlock = true
 		case "opencl-nvidia":
 			opencl = true
 			cmd := e.CommandString()
@@ -194,15 +207,13 @@ func TestHyprlockAndOpenCLApplications(t *testing.T) {
 			if e.Pkg != "ocl-icd" || len(e.NeedPkgs) != 1 || e.NeedPkgs[0] != "opencl-nvidia" {
 				t.Errorf("unexpected OpenCL entry packages: %+v", e)
 			}
-		case "sddm":
-			sddm = true
 		}
 	}
-	if !opencl || !hyprlock {
-		t.Fatalf("opencl=%v hyprlock=%v, want both", opencl, hyprlock)
+	if !opencl || !sddm {
+		t.Fatalf("opencl=%v sddm=%v, want both", opencl, sddm)
 	}
-	if sddm {
-		t.Error("SDDM must not be in the Applications list")
+	if hyprlock {
+		t.Error("Hyprlock must not be in the Applications list")
 	}
 }
 
@@ -214,8 +225,8 @@ func TestGroupLookup(t *testing.T) {
 	if got := len(r.Group("terminal")); got != 7 {
 		t.Errorf("terminal group = %d modules, want 7", got)
 	}
-	if got := len(r.Group("desktop")); got != 4 {
-		t.Errorf("desktop group = %d modules, want 4", got)
+	if got := len(r.Group("desktop")); got != 3 {
+		t.Errorf("desktop group = %d modules, want 3", got)
 	}
 	if got := len(r.Group("apps")); got != 3 {
 		t.Errorf("apps group = %d modules, want 3", got)
