@@ -52,7 +52,7 @@ type Change struct {
 	Mode    fs.FileMode // used only when the file is created
 	Delete  bool
 	Desc    string // short human-readable description for the confirmation list
-	// Root marks a file only an administrator may write (SDDM in /etc). The
+	// Root marks a file only an administrator may write (system files in /etc or /opt). The
 	// engine applies all Root changes of a run in ONE sudo call; see package
 	// privileged. User files never set it.
 	Root bool

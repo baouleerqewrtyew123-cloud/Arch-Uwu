@@ -13,8 +13,8 @@ func TestCommand(t *testing.T) {
 		{Entry{Pkg: "discord"}, "sudo -n pacman -S --needed --noconfirm discord"},
 		{Entry{Pkg: "zen-browser-bin", AUR: true}, "yay -S --needed --noconfirm zen-browser-bin"},
 		{Entry{Pkg: "vim", Kind: KindRemove}, "sudo -n pacman -Rns --noconfirm vim"},
-		{Entry{Pkg: "sddm-silent-theme", AUR: true, ExtraPkgs: []string{"sddm"}},
-			"sh -c sudo -n pacman -S --needed --noconfirm sddm && yay -S --needed --noconfirm sddm-silent-theme"},
+		{Entry{Pkg: "ocl-icd", NeedPkgs: []string{"opencl-nvidia"}, ExtraPkgs: []string{"opencl-nvidia"}},
+			"sudo -n pacman -S --needed --noconfirm ocl-icd opencl-nvidia"},
 		{Entry{Pkg: "yay", Cmd: []string{"sh", "-c", "bootstrap"}}, "sh -c bootstrap"},
 	}
 	for _, c := range cases {
@@ -27,7 +27,7 @@ func TestCommand(t *testing.T) {
 func TestInstalledChecksNeedPkgs(t *testing.T) {
 	old := Run
 	t.Cleanup(func() { Run = old })
-	installed := map[string]bool{"sddm-silent-theme": true}
+	installed := map[string]bool{"ocl-icd": true}
 	Run = func(name string, args ...string) (string, error) {
 		if name != "pacman" || len(args) != 2 || args[0] != "-Q" {
 			t.Errorf("unexpected command: %s %v", name, args)
@@ -37,13 +37,13 @@ func TestInstalledChecksNeedPkgs(t *testing.T) {
 		}
 		return "", errors.New("package not found")
 	}
-	e := Entry{Pkg: "sddm-silent-theme", NeedPkgs: []string{"sddm"}}
+	e := Entry{Pkg: "ocl-icd", NeedPkgs: []string{"opencl-nvidia"}}
 	if e.Installed() {
-		t.Error("SDDM Theme must be not installed while sddm itself is missing")
+		t.Error("OpenCL must be not installed while opencl-nvidia is missing")
 	}
-	installed["sddm"] = true
+	installed["opencl-nvidia"] = true
 	if !e.Installed() {
-		t.Error("SDDM Theme must be installed when both packages exist")
+		t.Error("OpenCL must be installed when both packages exist")
 	}
 }
 

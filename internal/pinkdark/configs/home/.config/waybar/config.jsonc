@@ -13,7 +13,8 @@
         "hyprland/window"
     ],
     "modules-center": [
-        "clock"
+        "clock",
+        "custom/weather"
     ],
     "modules-right": [
         "cpu",
@@ -51,7 +52,7 @@
     },
 
     "clock": {
-        "format": "<span color='#ff8ad8' weight='700'>{0:%H:%M}</span>  <span color='#b9a5b8'>{0:%d.%m}</span>",
+        "format": "<span color='#ff8ad8' weight='700'>{0:%H:%M}</span>  <span color='#d8a8ff' weight='600'>{0:%a}, {0:%d %b}</span>",
         "tooltip-format": "<span color='#ff8ad8'><b>{0:%A, %d %B %Y}</b></span>\n<tt>{calendar}</tt>",
         "calendar": {
             "mode": "month",
@@ -63,6 +64,16 @@
                 "today": "<span color='#1b1320' background='#ff8ad8'><b> {} </b></span>"
             }
         }
+    },
+
+    "custom/weather": {
+        "exec": "sh \"$HOME/.config/hypr/scripts/weather.sh\" waybar",
+        "return-type": "json",
+        "interval": 600,
+        "signal": 8,
+        "format": "{}",
+        "tooltip": true,
+        "on-click": "rm -f \"${XDG_CACHE_HOME:-$HOME/.cache}/arch-uwu/weather.cache\"; pkill -RTMIN+8 waybar"
     },
 
     "cpu": {

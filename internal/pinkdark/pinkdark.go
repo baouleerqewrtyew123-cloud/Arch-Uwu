@@ -49,7 +49,7 @@ type Spec struct {
 	Bin []string
 	// BinAny lists alternative programs; at least one must be in $PATH.
 	BinAny []string
-	// BaseDir overrides the base directory (absolute path, e.g. "/" for SDDM).
+	// BaseDir overrides the base directory (absolute path, e.g. "/" for system files).
 	BaseDir string
 	// Sudo marks every planned change as needing sudo (writes outside $HOME).
 	Sudo bool

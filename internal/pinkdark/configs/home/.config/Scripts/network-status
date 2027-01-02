@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Network icon for Hyprlock (FireDrop6000/hyprland-mydots style).
+if ! command -v nmcli >/dev/null 2>&1; then
+    printf '󰖩 '
+    exit 0
+fi
+
+status=$(nmcli -t -f STATE general 2>/dev/null | head -n 1)
+case "$status" in
+    disconnected)
+        printf '󰤮 '
+        ;;
+    connecting*)
+        printf '󱍸 '
+        ;;
+    connected*)
+        wifi=$(nmcli -t -f IN-USE device wifi 2>/dev/null | grep -c '^\*' || true)
+        if [[ "${wifi:-0}" -gt 0 ]]; then
+            printf '󰖩 '          # new rounded Wi-Fi icon
+        else
+            printf '󰈀 '          # wired connection
+        fi
+        ;;
+    *)
+        printf '󰖩 '
+        ;;
+esac

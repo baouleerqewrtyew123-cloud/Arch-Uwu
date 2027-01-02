@@ -5,9 +5,10 @@
 #   bash install.sh
 #
 # It only installs the core tools the PinkDark configs need. It never installs
-# Discord, Telegram, KeePassXC, Zen Browser, yay, SDDM themes or anything else
-# from the old project, and it never writes configs: apply them with
-# ./arch-uwu after building.
+# Discord, Telegram, KeePassXC, Zen Browser, yay, login managers or anything
+# else from the old project, and it never writes configs: apply them with
+# ./arch-uwu after building. On a machine with an NVIDIA GPU it also installs
+# OpenCL (opencl-nvidia + ocl-icd).
 set -euo pipefail
 
 REPO_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
@@ -21,10 +22,32 @@ if [[ ${EUID} -eq 0 ]]; then
     exit 1
 fi
 
+# True when a PCI display controller from NVIDIA (vendor 0x10de) is present.
+# Works without lspci or the NVIDIA driver installed.
+has_nvidia_gpu() {
+    local dev class vendor
+    for dev in /sys/bus/pci/devices/*; do
+        [[ -r "$dev/vendor" && -r "$dev/class" ]] || continue
+        vendor=$(<"$dev/vendor")
+        class=$(<"$dev/class")
+        [[ "$vendor" == "0x10de" && "$class" == 0x03* ]] && return 0
+    done
+    if command -v nvidia-smi >/dev/null 2>&1 && nvidia-smi -L >/dev/null 2>&1; then
+        return 0
+    fi
+    return 1
+}
+
 if command -v pacman >/dev/null 2>&1; then
-    PKG=(kitty fish waybar dunst wofi fastfetch neovim firefox hyprpaper
-         wl-clipboard xdg-desktop-portal xdg-desktop-portal-hyprland
-         xdg-desktop-portal-gtk)
+    PKG=(kitty fish waybar swaync rofi cliphist wtype jq curl wofi fastfetch neovim firefox hyprpaper
+         hyprlock hypridle playerctl hyprshot hyprpicker wl-clipboard xdg-desktop-portal
+         xdg-desktop-portal-hyprland xdg-desktop-portal-gtk)
+    if has_nvidia_gpu; then
+        PKG+=(opencl-nvidia ocl-icd)
+        log "Найдена видеокарта NVIDIA — ставлю OpenCL: opencl-nvidia + ocl-icd."
+    else
+        log "Видеокарта NVIDIA не найдена — OpenCL для NVIDIA пропускаю."
+    fi
     log "Проверяю базовые пакеты: ${PKG[*]}"
     sudo -v
     sudo pacman -S --needed --noconfirm "${PKG[@]}"

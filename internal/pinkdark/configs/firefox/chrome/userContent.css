@@ -20,3 +20,135 @@
     scrollbar-color: #7a4a6e #1b1320 !important;
   }
 }
+
+/* PinkDark theme for Google search and homepage */
+@-moz-document regexp("^https?://([^/]*\\.)?google\\.[a-z.]+(/.*)?$") {
+  :root, html, body {
+    color-scheme: dark !important;
+    background-color: #1b1320 !important;
+    color: #f3e6f1 !important;
+  }
+
+  body {
+    background-image:
+      radial-gradient(circle at 15% 0%, rgba(255, 138, 216, 0.12), transparent 46%),
+      radial-gradient(circle at 85% 10%, rgba(199, 146, 234, 0.12), transparent 42%),
+      linear-gradient(160deg, #1b1320 0%, #24182b 100%) !important;
+    background-attachment: fixed !important;
+  }
+
+  /* Let Google's gray panels show the pink gradient through */
+  div, span, header, footer, form, section, main, aside, nav, table, td, th, ul, li, button, input, textarea, select, p, h1, h2, h3, h4, a, cite {
+    background-color: transparent !important;
+  }
+
+  body, div, span, p, h1, h2, h3, h4, cite, button, input, textarea, select, label, li, td, th {
+    color: #f3e6f1 !important;
+    border-color: #5c3555 !important;
+  }
+
+  a, a * {
+    color: #ff8ad8 !important;
+  }
+  a:visited, a:visited * {
+    color: #c792ea !important;
+  }
+  h3, h3 * {
+    color: #ffd1f0 !important;
+  }
+  cite, .VuuXrf, .qzEoUe, .MUxGbd, .lEBKkf, .F9UC9c, .LC20lb + div, .byrV5b {
+    color: #b9a5b8 !important;
+  }
+
+  /* Header and search box */
+  #searchform, .RNNXgb, .SDkEP, .aajZCb, .gLFyf, textarea.gLFyf, input[name="q"], #gb, #hdtb, #hdtb-msb, .hdtb-mitem {
+    background-color: transparent !important;
+  }
+  .RNNXgb, #tsf .RNNXgb {
+    background-color: rgba(36, 24, 43, 0.92) !important;
+    border: 1px solid #5c3555 !important;
+    border-radius: 999px !important;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35) !important;
+  }
+  .RNNXgb:focus-within {
+    border-color: #ff8ad8 !important;
+    box-shadow: 0 0 0 3px rgba(255, 138, 216, 0.18) !important;
+  }
+  .RNNXgb .SDkEP, .RNNXgb .aajZCb, .RNNXgb .gLFyf, .RNNXgb textarea, .RNNXgb input {
+    background-color: transparent !important;
+  }
+  .gLFyf, textarea.gLFyf {
+    color: #f3e6f1 !important;
+    caret-color: #ff8ad8 !important;
+  }
+
+  /* Top navigation: All / Images / Videos ... */
+  #hdtb a, #hdtb-msb .hdtb-mitem a, #hdtb-msb .hdtb-mitem span {
+    color: #d9c7d6 !important;
+  }
+  #hdtb-msb .hdtb-mitem.hdtb-msel, #hdtb-msb .hdtb-mitem.hdtb-msel span {
+    color: #ff8ad8 !important;
+    border-bottom-color: #ff8ad8 !important;
+  }
+  #hdtbSum, #hdtb {
+    border-color: #3a2744 !important;
+    box-shadow: none !important;
+  }
+
+  /* Accent buttons (Google Search / I'm Feeling Lucky / AI buttons) */
+  input[type="submit"], button:not([aria-label]), .gb_1, .lJ9FBc input[type="submit"] {
+    background-color: #33203d !important;
+    color: #f3e6f1 !important;
+    border: 1px solid #5c3555 !important;
+    border-radius: 999px !important;
+    box-shadow: none !important;
+  }
+  input[type="submit"]:hover, button:hover {
+    background-color: #4a2b4c !important;
+    border-color: #ff8ad8 !important;
+    color: #fff0fb !important;
+  }
+  input[type="submit"][name="btnI"], .lJ9FBc input[type="submit"][name="btnI"] {
+    background: linear-gradient(135deg, #ff8ad8, #c792ea) !important;
+    color: #1b1320 !important;
+    border-color: transparent !important;
+    font-weight: 700 !important;
+  }
+
+  /* Icons and small accents */
+  .google-material-icons, .material-symbols-outlined, .google-symbols, .cS4Vcb-pGL6qe-Bn0Mhc, .uhHOwf svg, svg {
+    color: #ff8ad8 !important;
+  }
+
+  /* Search field dividers / buttons */
+  .gLFyf, .RNNXgb .XDyW0e, .RNNXgb .Tg7LZd, .RNNXgb .iHZ7qf, .RNNXgb .dRYYxd {
+    color: #d9c7d6 !important;
+  }
+  .RNNXgb .Tg7LZd, .RNNXgb button {
+    background-color: transparent !important;
+    border-color: transparent !important;
+  }
+
+  /* Result cards, AI overview, "People also ask" */
+  .g .VwiC3b, .VwiC3b, .lEBKkf, .hgKElc, .kno-rdesc, .ifM9O, .ULSxyf, .MjjYud, .eqAnXb, .KFFQ0c, .mnr-c, .related-question-pair, .Wt5Tfe {
+    color: #e9d8e6 !important;
+  }
+  .related-question-pair, .ULSxyf, .MjjYud, .KFFQ0c, .mnr-c, [data-hveid] > .g, .wsn-ds {
+    border-color: #3a2744 !important;
+  }
+
+  /* Footer */
+  #foot, #fbar, #fbar *, #fbar a, #foot a {
+    color: #b9a5b8 !important;
+    border-color: #3a2744 !important;
+  }
+  #fbar {
+    background-color: rgba(27, 19, 32, 0.85) !important;
+  }
+
+  /* Selection and scrollbar */
+  ::selection {
+    background: #ff8ad8 !important;
+    color: #1b1320 !important;
+  }
+}

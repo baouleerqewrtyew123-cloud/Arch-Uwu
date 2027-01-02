@@ -196,7 +196,7 @@ func TestFirefoxUsesProfileDir(t *testing.T) {
 }
 
 func TestEveryModuleHasEmbeddedFiles(t *testing.T) {
-	mods := []*Module{Hyprland(), Kitty(), Fish(), Fastfetch(), Waybar(), Wofi(), Neovim(), Firefox(), GTK(), KDE(), Kvantum(), Yazi(), OpenCode(), Vicinae(), SDDM(), Zen(), Cursor(), Wallpaper()}
+	mods := []*Module{Hyprland(), Hyprlock(), Kitty(), Fish(), Fastfetch(), Waybar(), SwayNC(), Clipboard(), Wofi(), Neovim(), Firefox(), GTK(), KDE(), Kvantum(), Yazi(), OpenCode(), Vicinae(), Zen(), Cursor(), Wallpaper()}
 	for _, m := range mods {
 		if len(m.S.Files) == 0 {
 			t.Errorf("%s has no files", m.ID())
@@ -213,6 +213,124 @@ func TestEveryModuleHasEmbeddedFiles(t *testing.T) {
 				t.Errorf("%s: embedded file %s: %v", m.ID(), src, err)
 			}
 		}
+	}
+}
+
+func TestHyprlockModule(t *testing.T) {
+	home := sandbox(t)
+	fakeBin(t, "hyprlock", "hypridle", "playerctl")
+	oldSong := filepath.Join(home, ".config/Scripts/song-status")
+	if err := os.MkdirAll(filepath.Dir(oldSong), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(oldSong, []byte("# old\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	m := Hyprlock()
+	if d := m.Detect(); !d.Usable() || d.ConfigDir != home {
+		t.Fatalf("detect: %+v", d)
+	}
+	changes, err := m.Plan()
+	if err != nil {
+		t.Fatal(err)
+	}
+	// 7 files + removal of the old song-status leftover.
+	if len(changes) != 8 {
+		t.Fatalf("planned %d changes, want 8: %+v", len(changes), changes)
+	}
+	files := map[string]string{}
+	for _, c := range changes {
+		if c.Root {
+			t.Errorf("user file %s must not be marked Root", c.Path)
+		}
+		if c.Delete {
+			if c.Path != oldSong {
+				t.Errorf("unexpected delete %s", c.Path)
+			}
+			continue
+		}
+		rel, _ := filepath.Rel(home, c.Path)
+		files[filepath.ToSlash(rel)] = string(c.Content)
+	}
+	lockConf := files[".config/hypr/hyprlock.conf"]
+	for _, want := range []string{
+		"hide_cursor = false",
+		"size = 380, 44",
+		"position = 0, -100",
+		"placeholder_text = <span foreground='gray60'>Пароль</span>",
+		"fail_color = rgba(255, 77, 141, 0.85)",
+		"size = 380, 112",
+		"position = 0, -220",
+		"sh ~/.config/Scripts/player-status title",
+		"sh ~/.config/Scripts/player-status artist",
+		"sh ~/.config/Scripts/player-status progress",
+		"onclick = playerctl previous",
+		"onclick = playerctl play-pause",
+		"onclick = playerctl next",
+		"sh ~/.config/Scripts/network-status",
+		"sh ~/.config/Scripts/layout-status",
+		"position = 0, 405",
+		`date +"%k:%M"`,
+	} {
+		if !strings.Contains(lockConf, want) {
+			t.Errorf("embedded hyprlock.conf is missing %q", want)
+		}
+	}
+	for _, unwanted := range []string{"weather.sh", "Firefox", "Spotify", "song-status"} {
+		if strings.Contains(lockConf, unwanted) {
+			t.Errorf("embedded hyprlock.conf must not contain %q", unwanted)
+		}
+	}
+	player := files[".config/Scripts/player-status"]
+	for _, want := range []string{
+		"PinkDark Player",
+		"playerctl metadata",
+		"mpris:length",
+		"idle_bar",
+		"playerctl status",
+		"for ((i = 0; i < 32; i++))",
+	} {
+		if !strings.Contains(player, want) {
+			t.Errorf("embedded player-status is missing %q", want)
+		}
+	}
+	net := files[".config/Scripts/network-status"]
+	if !strings.Contains(net, "󰖩") {
+		t.Error("embedded network-status does not use the new Wi-Fi icon")
+	}
+	layout := files[".config/Scripts/layout-status"]
+	for _, want := range []string{"hyprctl devices", "US", "RU"} {
+		if !strings.Contains(layout, want) {
+			t.Errorf("embedded layout-status is missing %q", want)
+		}
+	}
+	wallpaper := files["Pictures/Wallpaper/current_wallpaper.png"]
+	if len(wallpaper) < 100_000 {
+		t.Errorf("embedded lock wallpaper looks empty (%d bytes)", len(wallpaper))
+	}
+	idle := files[".config/hypr/hypridle.conf"]
+	for _, want := range []string{"lock_cmd", "pidof hyprlock || hyprlock", "timeout    = 300", "timeout    = 330"} {
+		if !strings.Contains(idle, want) {
+			t.Errorf("embedded hypridle.conf is missing %q", want)
+		}
+	}
+
+	apply(t, changes)
+	if m.Preset() != PresetID || !allOK(m.Check()) {
+		t.Fatalf("preset=%q checks=%+v", m.Preset(), m.Check())
+	}
+	if _, err := os.Stat(oldSong); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("old song-status still exists: %v", err)
+	}
+	if again, err := m.Plan(); err != nil || len(again) != 0 {
+		t.Fatalf("not idempotent: %v %v", again, err)
+	}
+
+	// Hyprlock needs the locker, the idle daemon and playerctl.
+	fakeBin(t, "hyprlock", "hypridle")
+	if d := Hyprlock().Detect(); d.Usable() {
+		t.Fatal("Hyprlock must be unusable without playerctl")
 	}
 }
 
@@ -241,42 +359,6 @@ func TestOpenCodeModule(t *testing.T) {
 	apply(t, changes)
 	if m.Preset() != PresetID || !allOK(m.Check()) {
 		t.Fatalf("preset=%q checks=%+v", m.Preset(), m.Check())
-	}
-}
-
-func TestSDDMRootModule(t *testing.T) {
-	home := sandbox(t)
-	fakeBin(t, "sddm")
-	old := SDDMBaseDir
-	SDDMBaseDir = filepath.Join(home, "root")
-	t.Cleanup(func() { SDDMBaseDir = old })
-	if err := os.MkdirAll(filepath.Join(SDDMBaseDir, "usr/share/sddm/themes/silent"), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	m := SDDM()
-	if d := m.Detect(); !d.Usable() {
-		t.Fatalf("detect: %+v", d)
-	}
-	changes, err := m.Plan()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(changes) != 3 {
-		t.Fatalf("planned %d changes, want 3", len(changes))
-	}
-	for _, c := range changes {
-		if !c.Root {
-			t.Errorf("SDDM path %s must be marked Root", c.Path)
-		}
-	}
-	apply(t, changes)
-	if m.Preset() != PresetID || !allOK(m.Check()) {
-		t.Fatalf("preset=%q checks=%+v", m.Preset(), m.Check())
-	}
-	// Without the Silent theme directory the module is not usable.
-	SDDMBaseDir = filepath.Join(home, "empty-root")
-	if d := SDDM().Detect(); d.Usable() {
-		t.Fatal("SDDM must be unusable when the Silent theme is not installed")
 	}
 }
 
@@ -352,22 +434,102 @@ func TestEmbeddedTierAndNotificationFixes(t *testing.T) {
 	for _, want := range []string{
 		"offscreen_pad = 256",
 		"popBounce",
-		`animation    = "popin 62%"`,
-		`namespace = "^notifications$"`,
+		`namespace = "^swaync"`,
+		`animation    = "slide right"`,
+		`leaf = "windowsIn"`,
+		`style = "popin 87%"`,
+		`inactive_opacity = 0.55`,
+		`opacity = "0.96 0.55 1.0"`,
+		`hl.exec_cmd("hypridle")`,
+		`hl.bind(mainMod .. " + L", hl.dsp.exec_cmd("hyprlock"))`,
+		`namespace = "^rofi$"`,
+		`rofi -show clipboard`,
+		`clipboard:bash $HOME/.config/rofi/scripts/clipboard.sh`,
+		`hyprshot-arch-uwu.sh`,
 		"move_window_to_monitor",
-		`"tier active"`,
+		`hl.dsp.layout("active")`,
+		`hl.dsp.layout("layer down")`,
+		`hl.dsp.layout("layer up")`,
+		`hl.dsp.layout("window up")`,
+		`hl.dsp.layout("window down")`,
 	} {
 		if !strings.Contains(string(hypr), want) {
 			t.Errorf("embedded hyprland.lua is missing %q", want)
 		}
 	}
-	dunst, err := configFS.ReadFile("configs/home/.config/dunst/dunstrc")
+	// Weather helper (owned by Waybar) parses Yandex Weather with a wttr.in
+	// fallback and serves both the Waybar module and the lock-screen label.
+	weather, err := configFS.ReadFile("configs/home/.config/hypr/scripts/weather.sh")
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"width = 440", "height = (0, 200)", "corner_radius = 16"} {
-		if !strings.Contains(string(dunst), want) {
-			t.Errorf("embedded dunstrc is missing %q", want)
+	for _, want := range []string{
+		"yandex.ru/pogoda",
+		"wttr.in/?format=j1",
+		"Температура\\ воздуха",
+		"waybar)",
+		"icon)",
+		"lock)",
+	} {
+		if !strings.Contains(string(weather), want) {
+			t.Errorf("embedded weather.sh is missing %q", want)
+		}
+	}
+	// The screenshot helper must guard against re-entry and freeze the screen.
+	shot, err := configFS.ReadFile("configs/home/.config/hypr/scripts/hyprshot-arch-uwu.sh")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"flock -n 9", "-m region --clipboard-only -z", "-m region -z --raw"} {
+		if !strings.Contains(string(shot), want) {
+			t.Errorf("embedded screenshot helper is missing %q", want)
+		}
+	}
+	// Notifications: SwayNC (animated, frosted) instead of Dunst.
+	swaync, err := configFS.ReadFile("configs/home/.config/swaync/config.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{`"notification-window-width": 440`, `"positionX": "right"`, `"transition-time": 350`} {
+		if !strings.Contains(string(swaync), want) {
+			t.Errorf("embedded SwayNC config is missing %q", want)
+		}
+	}
+	swaycss, err := configFS.ReadFile("configs/home/.config/swaync/style.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"--border-radius: 26px", "rgba(27, 19, 32, 0.56)", "rgba(36, 24, 43, 0.52)"} {
+		if !strings.Contains(string(swaycss), want) {
+			t.Errorf("embedded SwayNC style is missing %q", want)
+		}
+	}
+	// Clipboard: rofi-wayland + cliphist, frosted PinkDark theme, no buttons.
+	rofiConfig, err := configFS.ReadFile("configs/home/.config/rofi/config.rasi")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"show-icons: true", `icon-theme: "breeze-dark"`, "scroll-method: 1"} {
+		if !strings.Contains(string(rofiConfig), want) {
+			t.Errorf("embedded rofi config is missing %q", want)
+		}
+	}
+	rofiTheme, err := configFS.ReadFile("configs/home/.config/rofi/pinkdark.rasi")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"rgba(27, 19, 32, 0.58)", "border-radius: 16px", "lines: 4", "scrollbar: true", "children: [element-text, element-icon]", "prompt", "enabled: false"} {
+		if !strings.Contains(string(rofiTheme), want) {
+			t.Errorf("embedded rofi theme is missing %q", want)
+		}
+	}
+	clip, err := configFS.ReadFile("configs/home/.config/rofi/scripts/clipboard.sh")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"cliphist decode", "wl-copy", "ROFI_INFO", "Plain text entry: no file icon", "wtype -M ctrl -k v -m ctrl", "wtype -M ctrl -M shift -k v -m shift -m ctrl"} {
+		if !strings.Contains(string(clip), want) {
+			t.Errorf("embedded clipboard script is missing %q", want)
 		}
 	}
 }

@@ -8,11 +8,20 @@ nothing else.
 
 - The Catppuccin presets and every module for software that is not installed
   on the target system are gone: Discord, Telegram, KeePassXC, Zen Browser,
-  btop, yazi, cava, eza, bat, tmux, pipes.sh, cbonsai, hyfetch, rofi,
-  hyprlock, hypridle, hyprsunset, swaync, wlogout, nwg-dock-hyprland, swappy,
-  swww, sounds, animations, etc.
+  btop, yazi, cava, eza, bat, tmux, pipes.sh, cbonsai, hyfetch, hyprsunset,
+  wlogout, nwg-dock-hyprland, swappy, swww, sounds, etc. The SDDM theme
+  module was removed.
 - Added a PinkDark cursor (hyprcursor + Xcursor), three PinkDark wallpapers,
   the Wallpaper module (hyprpaper) and a **1000**-point Femboyness scale.
+- **SwayNC notifications** slide in from the right with a spring, windows open
+  and close with `popin`, and unfocused windows become much more transparent
+  (55%) while staying readable.
+- **Hyprlock** is back and wired in (layout inspired by
+  FireDrop6000/hyprland-mydots): sharp PinkDark lock wallpaper, huge clock and
+  Russian date, a slim glass password field with animated error state, a
+  compact transparent music player (title, artist, seek bar with elapsed and
+  remaining time, clickable prev/play-pause/next), corner status icons and a
+  visible mouse cursor. `Super + L` locks now, Hypridle locks after 5 minutes.
 - The only preset is **PinkDark** (`internal/palette`).
 - Modules no longer generate "inspired by" theme files: they apply exactly
   your own files, embedded in the binary (`internal/pinkdark/configs/`).
@@ -32,22 +41,28 @@ go build -o arch-uwu ./cmd/arch-uwu
 ```
 
 `install.sh` (optional) installs only the basic Hyprland desktop packages:
-`kitty`, `fish`, `waybar`, `wofi`, `fastfetch`, `neovim`, `firefox`,
-`hyprpaper`, `wl-clipboard`, `xdg-desktop-portal*`. It does not install Discord/Telegram/
-Zen Browser and does not overwrite configs — apply them with `./arch-uwu`.
+`kitty`, `fish`, `waybar`, `swaync`, `rofi`, `cliphist`, `wtype`, `jq`,
+`curl`, `wofi`, `fastfetch`, `neovim`, `firefox`, `hyprpaper`, `hyprlock`,
+`hypridle`, `playerctl`, `hyprshot`, `hyprpicker`, `wl-clipboard`,
+`xdg-desktop-portal*`.
+On a machine with an NVIDIA GPU it also adds `opencl-nvidia` and `ocl-icd`
+automatically; on other GPUs no NVIDIA OpenCL packages are installed. It does
+not install Discord/Telegram/Zen Browser and does not overwrite configs —
+apply them with `./arch-uwu`.
 
-## What is applied (20 modules)
+## What is applied (21 modules)
 
 | Menu | Module | Files |
 |---|---|---|
-| Desktop Customization | **Hyprland** | `~/.config/hypr/hyprland.lua` |
+| Desktop Customization | **Hyprland** | `~/.config/hypr/hyprland.lua`, `~/.config/hypr/scripts/hyprshot-arch-uwu.sh` |
+| | **Hyprlock** | `~/.config/hypr/{hyprlock,hypridle}.conf`, `~/.config/Scripts/{player,network,layout,battery}-status`, `~/Pictures/Wallpaper/current_wallpaper.png` |
 | | **Cursor** | `~/.local/share/icons/PinkDark/` (manifest.hl, hyprcursors/*.hlc, cursors/*) |
 | | **Wallpaper** | `~/.local/share/arch-uwu/wallpapers/pinkdark-{aurora,neko,grid}.png`, `~/.config/hypr/hyprpaper.conf` |
 | Terminal / Bar / Launcher | **Kitty** | `~/.config/kitty/kitty.conf` |
 | | **Fish** | `~/.config/fish/config.fish`, `conf.d/pink.fish`, `conf.d/aliases.fish` |
 | | **Fastfetch** | `~/.config/fastfetch/config.jsonc` |
-| | **Waybar** | `~/.config/waybar/config.jsonc`, `style.css` |
-| | **Dunst** | `~/.config/dunst/dunstrc` |
+| | **Waybar** | `~/.config/waybar/config.jsonc`, `style.css`, `~/.config/hypr/scripts/weather.sh` |
+| | **SwayNC** | `~/.config/swaync/config.json`, `style.css` |
 | | **Wofi** | `~/.config/wofi/config`, `style.css` |
 | Application Themes | **Neovim** | `~/.config/nvim/init.lua`, `lua/config/{lazy,keymaps,options,autocmds}.lua`, `lua/plugins/{theme,ui}.lua` |
 | | **Firefox** | `<profile>/user.js`, `chrome/userChrome.css`, `chrome/userContent.css` |
@@ -55,10 +70,10 @@ Zen Browser and does not overwrite configs — apply them with `./arch-uwu`.
 | GTK / Qt Appearance | **GTK** | `~/.config/gtk-3.0/{settings.ini,gtk.css,colors.css}`, `gtk-4.0/*`, `~/.gtkrc-2.0` |
 | | **KDE / Qt** | `~/.config/kdeglobals`, `~/.local/share/color-schemes/PinkDark.colors`, `~/.config/environment.d/50-pinkdark.conf` |
 | | **Kvantum** | `~/.config/Kvantum/kvantum.kvconfig`, `PinkDark/PinkDark.kvconfig`, `PinkDark/PinkDark.svg` |
-| Applications | **opencode** | `~/.config/opencode/cli.json`, `themes/pinkdark.json` |
+| Applications | **Clipboard** | `~/.config/rofi/config.rasi`, `pinkdark.rasi`, `scripts/clipboard.sh` (cliphist + rofi-wayland) |
+| | **opencode** | `~/.config/opencode/cli.json`, `themes/pinkdark.json` |
 | | **Vicinae** | `~/.config/vicinae/settings.json`, `~/.local/share/vicinae/themes/pinkdark.toml` |
 | | **Zen Browser** | `<zen profile>/user.js`, `chrome/userChrome.css`, `chrome/userContent.css` |
-| | **SDDM Theme** | `/usr/share/sddm/themes/silent/configs/pinkdark.conf`, `metadata.desktop`, `/etc/sddm.conf.d/10-silent.conf` (via sudo) |
 | | **Zapret** | `/opt/zapret/config`, `/opt/zapret/ipset/zapret-hosts-user.txt` (via sudo, enables `zapret.service`) |
 
 ## Applications tab
@@ -74,10 +89,14 @@ The first menu item installs and removes the daily programs. Every row shows
 | Ark | `ark` | `sudo pacman -S --needed --noconfirm ...` | Qt / KDE |
 | Wget | `wget` | `sudo pacman -S --needed --noconfirm ...` | — |
 | GitHub CLI (gh) | `github-cli` | `sudo pacman -S --needed --noconfirm ...` | — |
+| Clipboard (cliphist + rofi) | `rofi` + `cliphist` + `wl-clipboard` + `wtype` + `jq` | `sudo pacman -S --needed --noconfirm ...` | PinkDark frosted rofi menu: text, image thumbnails, file icons/names; Super+V pastes into the active field |
+| SwayNC (notifications) | `swaync` | `sudo pacman -S --needed --noconfirm ...` | animated slide-in cards, frosted glass (replaces Dunst) |
+| Hyprshot (screenshots) | `hyprshot` + `hyprpicker` | `sudo pacman -S --needed --noconfirm ...` | Print — region to clipboard, Print+Insert — region to disk |
 | Go | `go` | `sudo pacman -S --needed --noconfirm ...` | — |
 | Python | `python` | `sudo pacman -S --needed --noconfirm ...` | — |
 | Hyprpaper | `hyprpaper` | `sudo pacman -S --needed --noconfirm ...` | PinkDark wallpapers + `~/.config/hypr/hyprpaper.conf` |
-| SDDM Theme | `sddm` + `sddm-silent-theme` (AUR) | `sudo pacman -S --needed --noconfirm sddm && yay -S --needed --noconfirm sddm-silent-theme` | `configs/pinkdark.conf` + `ConfigFile=configs/pinkdark.conf` + `/etc/sddm.conf.d/10-silent.conf` |
+| Hyprlock | `hyprlock` + `hypridle` + `playerctl` | `sudo pacman -S --needed --noconfirm hyprlock hypridle playerctl` | lock screen + transparent media player + `hypridle.conf` + scripts + lock wallpaper |
+| OpenCL (NVIDIA) | `ocl-icd` + `opencl-nvidia` | `sudo pacman -S --needed --noconfirm ocl-icd opencl-nvidia` — only when an NVIDIA GPU is found | — |
 | Telegram | `telegram-desktop` | `sudo pacman -S --needed --noconfirm ...` | Qt / KDE color scheme |
 | Discord | `discord` | `sudo pacman -S --needed --noconfirm ...` | GTK (dark) theme |
 | Zapret (DPI bypass) | `zapret-git` (AUR) | `yay -S --needed --noconfirm ...` | nfqws config + Discord hostlist, enables `zapret.service` |
@@ -92,8 +111,11 @@ The first menu item installs and removes the daily programs. Every row shows
 If a program is already installed, `Enter` applies its PinkDark config (when
 it has one) with the usual confirmation and backup. After an install PinkDark
 is applied automatically. `sudo` is asked once via `sudo -v`; packages are
-installed through `sudo -n pacman` or `yay`. SDDM and Zen need their files or
-profile on disk (start Zen once so it creates a profile).
+installed through `sudo -n pacman` or `yay`. Hyprlock needs `hyprlock`,
+`hypridle` and `playerctl`; Zen needs its profile on disk (start Zen once so
+it creates one). `OpenCL (NVIDIA)` checks for an NVIDIA GPU first and does
+nothing on other cards. SDDM is no longer configured or touched by the
+project as the system login manager.
 
 Embedded details: `aliases.fish` contains the sudo aliases `uwu` and `www`
 (`alias uwu='sudo'`, `alias www='sudo'`); the Arch button on Waybar
@@ -117,9 +139,9 @@ Applying also removes the leftovers of the previous arch-uwu version:
 
 | Item | What it does |
 |---|---|
-| 01 Applications | install/remove: Yay, KIO Admin, Yazi, Ark, Wget, GitHub CLI, Go, Python, Vicinae, Hyprpaper, SDDM Theme, Telegram, Discord, Zapret, KeePassXC, opencode, Neovim, Firefox, Zen Browser, Remove Vim |
-| 02 Desktop Customization | Hyprland, Cursor, Wallpaper |
-| 03 Terminal / Bar / Launcher | Kitty, Fish, Fastfetch, Waybar, Dunst, Wofi |
+| 01 Applications | install/remove: Yay, KIO Admin, Yazi, Ark, Wget, GitHub CLI, Clipboard, SwayNC, Hyprshot, Go, Python, Vicinae, Hyprpaper, Hyprlock, OpenCL (NVIDIA), Telegram, Discord, Zapret, KeePassXC, opencode, Neovim, Firefox, Zen Browser, Remove Vim |
+| 02 Desktop Customization | Hyprland, Hyprlock, Cursor, Wallpaper |
+| 03 Terminal / Bar / Launcher | Kitty, Fish, Fastfetch, Waybar, SwayNC, Wofi |
 | 04 Application Themes | Neovim, Firefox |
 | 05 GTK / Qt Appearance | GTK, KDE / Qt, Kvantum |
 | 06 Femboyness Breakdown | category score and checks |
@@ -142,11 +164,11 @@ entirely or file by file.
 | Category | Weight | Modules |
 |---|---|---|
 | Hyprland | 150 | Hyprland |
-| Waybar | 100 | Waybar, Dunst |
+| Waybar | 100 | Waybar, SwayNC |
 | Terminal | 150 | Kitty, Fish, Fastfetch, Wofi, Vicinae |
 | GTK / Qt | 150 | GTK, KDE / Qt, Kvantum |
-| Application themes | 200 | Neovim, Firefox, opencode, Zen Browser, Zapret |
-| Login screen | 100 | SDDM Theme |
+| Application themes | 200 | Neovim, Firefox, opencode, Zen Browser, Zapret, Clipboard |
+| Login screen | 100 | Hyprlock (lock screen + media player) |
 | Cursor | 50 | Cursor (PinkDark) |
 | Wallpaper | 50 | Wallpaper (PinkDark) |
 | Overall consistency | 50 | every module matches the `pinkdark` preset |

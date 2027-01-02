@@ -50,7 +50,7 @@ type Snapshot struct {
 
 // Manager stores snapshots under Root.
 //
-// ReadRoot and ApplyRoot are the seams for root-owned files (SDDM). Both are
+// ReadRoot and ApplyRoot are the seams for root-owned files. Both are
 // optional: ReadRoot defaults to a plain read, and a snapshot that contains
 // Root entries cannot be restored without ApplyRoot (an error is returned
 // BEFORE anything is changed). ApplyRoot receives every privileged operation

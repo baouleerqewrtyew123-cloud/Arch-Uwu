@@ -1,0 +1,9 @@
+configuration {
+    show-icons: true;
+    icon-theme: "breeze-dark";
+    matching: "fuzzy";
+    sort: false;
+    case-sensitive: false;
+    font: "JetBrainsMono Nerd Font 11";
+    scroll-method: 1;
+}

@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Battery icon for Hyprlock (FireDrop6000/hyprland-mydots style).
+# Silent on desktops without a battery.
+for bat in /sys/class/power_supply/BAT*; do
+    [[ -d "$bat" ]] || continue
+    status=$(cat "$bat/status" 2>/dev/null)
+    level=$(cat "$bat/capacity" 2>/dev/null)
+    [[ -n "$level" ]] || continue
+
+    if [[ "$status" == "Discharging" || "$status" == "Full" ]]; then
+        if (( level <= 10 )); then
+            printf ' '
+        elif (( level <= 25 )); then
+            printf ' '
+        elif (( level <= 50 )); then
+            printf ' '
+        elif (( level <= 75 )); then
+            printf ' '
+        else
+            printf ' '
+        fi
+    elif [[ "$status" == "Charging" ]]; then
+        printf ' '
+    fi
+    exit 0
+done
+exit 0

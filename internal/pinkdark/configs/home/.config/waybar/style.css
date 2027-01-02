@@ -47,6 +47,7 @@ window#waybar {
 
 #custom-launcher,
 #clock,
+#custom-weather,
 #window,
 #cpu,
 #memory,
@@ -152,6 +153,70 @@ window#waybar.empty #window {
     border-color: rgba(255, 138, 216, 0.30);
     padding: 2px 14px;
     font-weight: 600;
+}
+
+/* ---------- Weather — colour matches the current sky ---------- */
+
+#custom-weather {
+    background: rgba(199, 146, 234, 0.10);
+    border-color: rgba(199, 146, 234, 0.30);
+    color: @purple;
+    padding: 2px 12px;
+    font-weight: 600;
+}
+
+#custom-weather.clear {
+    background: rgba(249, 226, 175, 0.11);
+    border-color: rgba(249, 226, 175, 0.34);
+    color: @yellow;
+}
+
+#custom-weather.partly {
+    background: rgba(216, 168, 255, 0.12);
+    border-color: rgba(216, 168, 255, 0.36);
+    color: @lavender;
+}
+
+#custom-weather.cloudy {
+    background: rgba(199, 146, 234, 0.11);
+    border-color: rgba(199, 146, 234, 0.32);
+    color: @purple;
+}
+
+#custom-weather.fog {
+    background: rgba(185, 165, 184, 0.11);
+    border-color: rgba(185, 165, 184, 0.32);
+    color: @muted;
+}
+
+#custom-weather.rain {
+    background: rgba(137, 180, 250, 0.12);
+    border-color: rgba(137, 180, 250, 0.36);
+    color: @blue;
+}
+
+#custom-weather.snow {
+    background: rgba(137, 220, 235, 0.12);
+    border-color: rgba(137, 220, 235, 0.36);
+    color: @cyan;
+}
+
+#custom-weather.thunder {
+    background: rgba(255, 107, 157, 0.14);
+    border-color: rgba(255, 107, 157, 0.40);
+    color: @red;
+}
+
+#custom-weather.unknown {
+    background: rgba(122, 74, 110, 0.14);
+    border-color: rgba(122, 74, 110, 0.30);
+    color: @dim;
+}
+
+#custom-weather:hover {
+    background: rgba(255, 138, 216, 0.18);
+    border-color: rgba(255, 138, 216, 0.55);
+    color: #fff0fb;
 }
 
 /* ---------- Right side: ONE unified color for all system pills ---------- */

@@ -1,0 +1,110 @@
+/* PinkDark frosted-glass clipboard menu (rofi-wayland), like kitty. */
+
+* {
+    bg: rgba(27, 19, 32, 0.58);
+    fg: #f3e6f1;
+    accent: #ff8ad8;
+    purple: #c792ea;
+    selected: rgba(92, 53, 85, 0.82);
+    selected-fg: #fff0fb;
+    input-bg: rgba(36, 24, 43, 0.62);
+    input-border: #5c3555;
+    margin: 0;
+    padding: 0;
+    spacing: 0;
+    font: "JetBrainsMono Nerd Font 11";
+}
+
+window {
+    location: center;
+    width: 720px;
+    background-color: transparent;
+    border: 0;
+    padding: 0;
+    margin: 0;
+    transparency: "real";
+}
+
+mainbox {
+    children: [inputbar, listview];
+    background-color: @bg;
+    border: 2px solid;
+    border-color: @accent;
+    border-radius: 16px;
+    padding: 12px;
+    spacing: 8px;
+}
+
+inputbar {
+    children: [entry];
+    background-color: @input-bg;
+    border: 1px solid;
+    border-color: @input-border;
+    border-radius: 10px;
+    padding: 9px 13px;
+    spacing: 8px;
+}
+
+prompt {
+    enabled: false;
+}
+
+entry {
+    placeholder: "Буфер обмена";
+    text-color: @fg;
+    background-color: transparent;
+    placeholder-color: #b9a5b8;
+}
+
+listview {
+    lines: 4;
+    columns: 1;
+    spacing: 4px;
+    scrollbar: true;
+    border: 0;
+    padding: 0 4px 0 0;
+    background-color: transparent;
+    fixed-height: false;
+    dynamic: true;
+}
+
+scrollbar {
+    width: 5px;
+    handle-width: 5px;
+    padding: 0;
+    border: 0;
+    border-radius: 5px;
+    background-color: transparent;
+    handle-color: @accent;
+}
+
+element {
+    children: [element-text, element-icon];
+    spacing: 10px;
+    padding: 7px 10px;
+    border-radius: 10px;
+    background-color: transparent;
+    text-color: @fg;
+}
+
+element selected {
+    background-color: @selected;
+    text-color: @selected-fg;
+}
+
+element-text {
+    vertical-align: 0.5;
+    text-color: inherit;
+    background-color: transparent;
+}
+
+element-icon {
+    size: 44px;
+    margin: 0;
+    background-color: transparent;
+}
+
+/* no mode tabs, no extra buttons */
+mode-switcher {
+    enabled: false;
+}

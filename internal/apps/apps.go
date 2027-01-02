@@ -25,7 +25,7 @@ type Entry struct {
 	ID, Name, Desc string
 	Pkg            string
 	// NeedPkgs are additional packages that must be installed for the entry
-	// to count as installed (for example sddm next to sddm-silent-theme).
+	// to count as installed (for example opencl-nvidia next to ocl-icd).
 	NeedPkgs []string
 	// ExtraPkgs are official packages installed together with an AUR package.
 	ExtraPkgs []string

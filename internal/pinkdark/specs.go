@@ -13,17 +13,43 @@ import (
 
 // The module constructors below are the complete list of what this build
 // knows how to apply. Every one of them is installed on the target system;
-// anything else (Discord, btop, yazi, rofi, hyprlock, ...) was removed
-// together with its module.
+// anything else (Discord, btop, yazi, hyprsunset, ...) was removed together
+// with its module.
 
 // Hyprland applies the user's full ~/.config/hypr/hyprland.lua.
 func Hyprland() *Module {
 	return New(Spec{
 		ID: "hyprland", Name: "Hyprland", Category: module.CatHyprland,
-		Bin:      []string{"hyprland"},
-		Files:    homeFiles(".config/hypr/hyprland.lua"),
+		Bin: []string{"hyprland"},
+		Files: homeFiles(
+			".config/hypr/hyprland.lua",
+			".config/hypr/scripts/hyprshot-arch-uwu.sh",
+		),
 		Obsolete: []string{".config/hypr/arch-uwu.lua", ".config/hypr/arch-uwu.conf"},
 		Reload:   [][]string{{"hyprctl", "reload"}},
+	})
+}
+
+// Hyprlock applies the PinkDark lock screen (layout inspired by
+// FireDrop6000/hyprland-mydots): huge clock + Russian date, sharp PinkDark
+// lock wallpaper, a slim glass password field, a compact transparent music
+// player with seek bar and clickable controls, and corner status icons.
+// Hypridle locks the session after 5 minutes of inactivity.
+func Hyprlock() *Module {
+	return New(Spec{
+		ID: "hyprlock", Name: "Hyprlock", Category: module.CatLogin,
+		Bin: []string{"hyprlock", "hypridle", "playerctl"},
+		Files: []File{
+			{Dest: ".config/hypr/hyprlock.conf", Src: "home/.config/hypr/hyprlock.conf"},
+			{Dest: ".config/hypr/hypridle.conf", Src: "home/.config/hypr/hypridle.conf"},
+			{Dest: ".config/Scripts/player-status", Src: "home/.config/Scripts/player-status"},
+			{Dest: ".config/Scripts/network-status", Src: "home/.config/Scripts/network-status"},
+			{Dest: ".config/Scripts/layout-status", Src: "home/.config/Scripts/layout-status"},
+			{Dest: ".config/Scripts/battery-status", Src: "home/.config/Scripts/battery-status"},
+			{Dest: "Pictures/Wallpaper/current_wallpaper.png", Src: "wallpapers/lockscreen.png"},
+		},
+		Obsolete: []string{".config/Scripts/song-status", ".config/hypr/arch-uwu-lock.conf"},
+		Reload:   [][]string{{"sh", "-c", "pkill -x hypridle 2>/dev/null; (hypridle >/dev/null 2>&1 &)"}},
 	})
 }
 
@@ -74,20 +100,50 @@ func Waybar() *Module {
 		Files: homeFiles(
 			".config/waybar/config.jsonc",
 			".config/waybar/style.css",
+			".config/hypr/scripts/weather.sh",
 		),
 		Obsolete: []string{".config/waybar/arch-uwu.css"},
 		Reload:   [][]string{{"pkill", "-SIGUSR2", "-x", "waybar"}},
 	})
 }
 
-// Dunst applies the PinkDark notification cards (frosted dark background,
-// pink border, rounded corners, icons).
-func Dunst() *Module {
+// SwayNC applies the PinkDark notification cards: frosted glass, pink border,
+// and animated slide-in from the monitor edge (SwayNotificationCenter).
+func SwayNC() *Module {
 	return New(Spec{
-		ID: "dunst", Name: "Dunst", Category: module.CatWaybar,
-		Bin:   []string{"dunst"},
-		Files: homeFiles(".config/dunst/dunstrc"),
-		Reload: [][]string{{"dunstctl", "reload"}},
+		ID: "swaync", Name: "SwayNC", Category: module.CatWaybar,
+		Bin: []string{"swaync"},
+		Files: homeFiles(
+			".config/swaync/config.json",
+			".config/swaync/style.css",
+		),
+		Obsolete: []string{".config/dunst/dunstrc"},
+		Reload: [][]string{
+			{"systemctl", "--user", "enable", "--now", "swaync.service"},
+			{"swaync-client", "--reload-config"},
+			{"swaync-client", "--reload-css"},
+		},
+	})
+}
+
+// Clipboard applies the PinkDark frosted rofi clipboard menu (cliphist +
+// rofi-wayland + wl-clipboard + wtype). It shows text, image thumbnails and
+// file icons/names, and pastes the chosen item into the focused field.
+func Clipboard() *Module {
+	return New(Spec{
+		ID: "clipboard", Name: "Clipboard (rofi)", Category: module.CatApps,
+		Bin: []string{"rofi", "cliphist", "wl-copy", "wtype", "jq"},
+		Files: homeFiles(
+			".config/rofi/config.rasi",
+			".config/rofi/pinkdark.rasi",
+			".config/rofi/scripts/clipboard.sh",
+		),
+		Obsolete: []string{
+			".config/copyq/copyq.conf",
+			".config/copyq/themes/pinkdark.ini",
+			".config/copyq/copyq-commands.ini",
+		},
+		Reload: [][]string{{"sh", "-c", "pkill -x rofi 2>/dev/null; true"}},
 	})
 }
 
@@ -357,27 +413,6 @@ func Zapret() *Module {
 			{Dest: "opt/zapret/ipset/zapret-hosts-user.txt", Src: "zapret/zapret-hosts-user.txt"},
 		},
 		Reload: [][]string{{"sudo", "-n", "systemctl", "enable", "--now", "zapret.service"}},
-	})
-}
-
-// SDDMBaseDir is the root prefix for SDDM files. Production uses "/"; tests
-// override it with a temporary directory.
-var SDDMBaseDir = "/"
-
-// SDDM applies the PinkDark config to the Silent SDDM theme and selects it.
-func SDDM() *Module {
-	base := SDDMBaseDir
-	return New(Spec{
-		ID: "sddm", Name: "SDDM Theme", Category: module.CatLogin,
-		Bin:     []string{"sddm"},
-		Sudo:    true,
-		BaseDir: base,
-		NeedDir: filepath.Join(base, "usr/share/sddm/themes/silent"),
-		Files: []File{
-			{Dest: "usr/share/sddm/themes/silent/configs/pinkdark.conf", Src: "sddm/usr/share/sddm/themes/silent/configs/pinkdark.conf"},
-			{Dest: "usr/share/sddm/themes/silent/metadata.desktop", Src: "sddm/usr/share/sddm/themes/silent/metadata.desktop"},
-			{Dest: "etc/sddm.conf.d/10-silent.conf", Src: "sddm/etc/sddm.conf.d/10-silent.conf"},
-		},
 	})
 }
 

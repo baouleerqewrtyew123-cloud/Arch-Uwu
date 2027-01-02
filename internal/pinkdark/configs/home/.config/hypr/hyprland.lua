@@ -53,14 +53,17 @@ local browser = "firefox"
 ---- PINKTIERS LAYOUT ------
 ----------------------------
 
--- Hidden fullscreen tiers stacked vertically: only one tier is visible on
+-- Hidden fullscreen layers stacked vertically: only one layer is visible on
 -- screen at a time, the others live above/below the viewport.
--- No hard limit on windows per workspace: tiers are grouped in pages of 3 rows
--- (top / middle / bottom), new windows open in the middle tier of the first
--- page that still has room, and extra windows simply become further tiers.
--- Super + wheel: shows the next/previous window, moves the focused window into
--- a free tier at the edge of its page, and wraps around cyclically
--- (bottom -> top, top -> bottom).
+-- Layers are real fixed slots: layer 1, layer 2, layer 3, ... (a workspace
+-- always has at least three layers). An empty layer stays empty and can
+-- still be selected.
+-- Super + wheel: switch to the next/previous layer (cyclic, empty layers
+-- included). Scrolling never moves windows.
+-- Super + W / Super + S: move the visible window one layer up/down (swaps
+-- with the neighbour if it is occupied) and follow it with the view. On an
+-- empty layer Super+W pulls the nearest window from below into this layer,
+-- Super+S pulls the nearest window from above into this layer.
 
 local tierState = {
     slots = {},            -- [window_id] = { ws = ..., row = 0..n }
@@ -203,22 +206,21 @@ local function tier_sync(ctx)
         end
     end
 
-    -- pass 2: assign free rows in pages of 3 (middle tier first).
-    -- No hard limit: extra windows simply become additional hidden tiers.
+    -- pass 2: a new window goes to the currently viewed layer if that
+    -- layer is empty (so opening an app on an empty layer fills it),
+    -- otherwise to the first free layer from the top.
     for _, t in ipairs(unassigned) do
         local id = tier_win_id(t)
         local w = t.window
         local chosen = nil
-        local page = 0
-        while chosen == nil do
-            for _, s in ipairs({1, 0, 2}) do
-                local row = page * 3 + s
-                if not occupied(row) then
-                    chosen = row
-                    break
-                end
+        if not occupied(view) then
+            chosen = view
+        else
+            local row = 0
+            while chosen == nil do
+                if not occupied(row) then chosen = row end
+                row = row + 1
             end
-            page = page + 1
         end
         tierState.slots[id] = { ws = ws, row = chosen }
         tier_set_tag(t, chosen)
@@ -257,57 +259,15 @@ local function tier_sync(ctx)
         tierState.view[ws] = new_active_row
     end
 
-    -- The focused window must always stay on the visible tier. This fixes
-    -- windows moved here from another monitor/workspace: the move assigns
-    -- a tier first and the focus flag arrives only afterwards.
-    local focused_rec = active_id and tierState.slots[active_id]
-    if focused_rec and focused_rec.ws == ws and focused_rec.row ~= tierState.view[ws] then
-        tierState.view[ws] = focused_rec.row
-    end
-
+    -- An empty layer is a valid visible layer: do not jump away from it.
+    -- Only clamp the view to the layer range (at least three layers).
     view = tierState.view[ws] or 0
-
-    -- never leave the viewport on an empty tier (e.g. after closing the
-    -- visible window or opening a window on a previously emptied workspace)
-    if row_win_id(view) == nil then
-        local pickrow = nil
-        local active_rec = active_id and tierState.slots[active_id]
-        if active_rec and active_rec.ws == ws then
-            pickrow = active_rec.row
-        else
-            local r = view + 1
-            while r <= max_row() do
-                if row_win_id(r) ~= nil then
-                    pickrow = r
-                    break
-                end
-                r = r + 1
-            end
-            if pickrow == nil then
-                r = view - 1
-                while r >= 0 do
-                    if row_win_id(r) ~= nil then
-                        pickrow = r
-                        break
-                    end
-                    r = r - 1
-                end
-            end
-            if pickrow == nil then
-                local minrow = nil
-                for _, rec in pairs(tierState.slots) do
-                    if rec.ws == ws and (minrow == nil or rec.row < minrow) then
-                        minrow = rec.row
-                    end
-                end
-                pickrow = minrow
-            end
-        end
-        if pickrow ~= nil then
-            view = pickrow
-            tierState.view[ws] = view
-        end
+    local layer_max = 2
+    for _, rec in pairs(tierState.slots) do
+        if rec.ws == ws and rec.row > layer_max then layer_max = rec.row end
     end
+    if view < 0 then view = 0 end
+    if view > layer_max then view = layer_max end
     tierState.view[ws] = view
     return ws
 end
@@ -354,14 +314,7 @@ hl.layout.register("pinktiers", {
         local ws = tier_sync(ctx)
         if not ws then return false end
 
-        local direction = msg:match("^%S+%s+(%S+)")
-        if direction == "active" then
-            return true
-        end
-        if direction ~= "down" and direction ~= "up" then
-            return "pinktiers: expected 'tier down', 'tier up' or 'tier active'"
-        end
-        local delta = direction == "down" and 1 or -1
+        local cmd, arg = msg:match("^(%S+)%s*(%S*)")
 
         local function row_win_id(row)
             for id, r in pairs(tierState.slots) do
@@ -372,64 +325,13 @@ hl.layout.register("pinktiers", {
             return nil
         end
 
-        local function occupant(row)
-            return row_win_id(row)
-        end
-
-        local function max_row()
-            local m = -1
+        local function max_layer()
+            -- Every workspace always has at least three layers (1, 2, 3).
+            local m = 2
             for _, r in pairs(tierState.slots) do
                 if r.ws == ws and r.row > m then m = r.row end
             end
             return m
-        end
-
-        local function focus_window_id(id)
-            for _, t in ipairs(ctx.targets) do
-                if tier_win_id(t) == id and t.window then
-                    if not t.window.active then
-                        hl.dispatch(hl.dsp.focus({ window = t.window }))
-                    end
-                    break
-                end
-            end
-        end
-
-        local function show_row(row)
-            local id = row_win_id(row)
-            if id ~= nil then
-                tierState.view[ws] = row
-                focus_window_id(id)
-                return true
-            end
-            return false
-        end
-
-        -- nearest existing window in a direction (no wrap)
-        local function next_occupied(from, dir)
-            local r = from + dir
-            local maxr = max_row()
-            while r >= 0 and r <= maxr do
-                if row_win_id(r) ~= nil then return r end
-                r = r + dir
-            end
-            return nil
-        end
-
-        -- extreme existing window for cyclic wrap-around
-        local function wrap_occupied(dir)
-            local maxr = max_row()
-            if maxr < 0 then return nil end
-            if dir > 0 then
-                for r = 0, maxr do
-                    if row_win_id(r) ~= nil then return r end
-                end
-            else
-                for r = maxr, 0, -1 do
-                    if row_win_id(r) ~= nil then return r end
-                end
-            end
-            return nil
         end
 
         local function find_target(id)
@@ -439,55 +341,98 @@ hl.layout.register("pinktiers", {
             return nil
         end
 
-        local view = tierState.view[ws] or 0
-        local maxr = max_row()
-        if view < 0 then view = 0 elseif maxr >= 0 and view > maxr then view = maxr end
-        local shown_id = row_win_id(view)
-
-        if shown_id ~= nil then
-            -- 1) another window further in this direction -> show it
-            local target_row = next_occupied(view, delta)
-            if target_row ~= nil then
-                return show_row(target_row)
+        local function focus_window_id(id)
+            local t = find_target(id)
+            if t and t.window and not t.window.active then
+                hl.dispatch(hl.dsp.focus({ window = t.window }))
             end
+        end
 
-            -- 2) free tier in this direction (within the same 3-row page) -> move the visible window there
-            local rec = tierState.slots[shown_id]
-            local page = math.floor(rec.row / 3)
-            local lo = page * 3
-            local hi = page * 3 + 2
-            local s = rec.row + delta
-            while s >= lo and s <= hi do
-                if occupant(s) == nil then
-                    rec.row = s
-                    tierState.view[ws] = s
-                    tier_set_tag(find_target(shown_id), s)
-                    focus_window_id(shown_id)
+        local view = tierState.view[ws] or 0
+        if view < 0 then view = 0 end
+        if view > max_layer() then view = max_layer() end
+        tierState.view[ws] = view
+
+        if cmd == "active" then
+            -- Reveal the layer of the focused window. Used after a window
+            -- arrives from another monitor/workspace or is opened.
+            for _, t in ipairs(ctx.targets) do
+                if t.window and t.window.active then
+                    local rec = tierState.slots[tier_win_id(t)]
+                    if rec and rec.ws == ws and tierState.view[ws] ~= rec.row then
+                        tierState.view[ws] = rec.row
+                    end
                     return true
                 end
-                s = s + delta
-            end
-
-            -- 3) no free tier -> wrap around to the opposite end
-            local wrapped = wrap_occupied(delta)
-            if wrapped ~= nil and wrapped ~= view then
-                return show_row(wrapped)
             end
             return true
         end
 
-        -- current layer is empty: show nearest window, wrapping if needed
-        local found = next_occupied(view, delta)
-        if found == nil then
-            found = next_occupied(view, -delta)
+        if cmd == "layer" then
+            if arg ~= "down" and arg ~= "up" then
+                return "pinktiers: expected 'layer down' or 'layer up'"
+            end
+            -- Switch to the next/previous layer, cyclically. Empty layers
+            -- are valid stops and windows are never moved by scrolling.
+            local next_view = view + (arg == "down" and 1 or -1)
+            if next_view < 0 then next_view = max_layer() end
+            if next_view > max_layer() then next_view = 0 end
+            tierState.view[ws] = next_view
+            return true
         end
-        if found == nil then
-            found = wrap_occupied(delta)
+
+        if cmd == "window" then
+            if arg ~= "up" and arg ~= "down" then
+                return "pinktiers: expected 'window up' or 'window down'"
+            end
+            local delta = arg == "down" and 1 or -1
+            local shown_id = row_win_id(view)
+
+            if shown_id ~= nil then
+                -- Move the visible window one layer up/down and follow it
+                -- with the view. Swap with the neighbour if it is occupied.
+                local rec = tierState.slots[shown_id]
+                local target = rec.row + delta
+                if target < 0 then
+                    return true
+                end
+                local other_id = row_win_id(target)
+                if other_id ~= nil then
+                    local other_rec = tierState.slots[other_id]
+                    if other_rec then
+                        other_rec.row = rec.row
+                        tier_set_tag(find_target(other_id), other_rec.row)
+                    end
+                end
+                rec.row = target
+                tier_set_tag(find_target(shown_id), target)
+                tierState.view[ws] = target
+                focus_window_id(shown_id)
+                return true
+            end
+
+            -- Current layer is empty: pull the nearest window from below
+            -- (window up) or from above (window down) into this layer.
+            local step = (arg == "up") and 1 or -1
+            local r = view + step
+            local found_id = nil
+            while r >= 0 and r <= max_layer() do
+                found_id = row_win_id(r)
+                if found_id ~= nil then break end
+                r = r + step
+            end
+            if found_id == nil then
+                return true
+            end
+            local rec = tierState.slots[found_id]
+            rec.row = view
+            tier_set_tag(find_target(found_id), view)
+            tierState.view[ws] = view
+            focus_window_id(found_id)
+            return true
         end
-        if found ~= nil then
-            return show_row(found)
-        end
-        return true
+
+        return "pinktiers: expected 'layer down/up', 'window up/down' or 'active'"
     end,
 })
 
@@ -503,6 +448,10 @@ hl.on("hyprland.start", function ()
     -- Vicinae запускается через systemd user service (uwsm)
     hl.exec_cmd("waybar")
     hl.exec_cmd("hyprpaper")
+    -- Clipboard history (Super + V opens cliphist + rofi-wayland)
+    hl.exec_cmd("wl-paste --watch cliphist store")
+    -- Idle daemon: locks with Hyprlock after 5 minutes (Super + L locks now)
+    hl.exec_cmd("hypridle")
 end)
 
 
@@ -577,9 +526,10 @@ hl.config({
         rounding       = 10,
         rounding_power = 2,
 
-        -- Change transparency of focused and unfocused windows
+        -- Unfocused windows are much more transparent, but still clearly
+        -- visible thanks to blur and the pink border.
         active_opacity   = 1.0,
-        inactive_opacity = 1.0,
+        inactive_opacity = 0.55,
 
         shadow = {
             enabled = false,
@@ -617,6 +567,8 @@ hl.curve("quick",          { type = "bezier", points = { {0.15, 0},    {0.1, 1} 
 hl.curve("easy",           { type = "spring", mass = 1, stiffness = 238.1191, damping = 24.21279333 })
 -- Bouncy spring: used by layers so popups/notifications pop in with recoil
 hl.curve("popBounce",      { type = "spring", mass = 1, stiffness = 320, damping = 16 })
+-- Fast spring with a tiny overshoot (~4 px on a full-height slide) for rofi/launchers
+hl.curve("layerSnap",      { type = "spring", mass = 1, stiffness = 500, damping = 39 })
 
 hl.animation({ leaf = "global",        enabled = true,  speed = 10,   bezier = "default" })
 hl.animation({ leaf = "border",        enabled = true,  speed = 5.39, bezier = "easeOutQuint" })
@@ -627,7 +579,7 @@ hl.animation({ leaf = "fadeIn",        enabled = true,  speed = 1.73, bezier = "
 hl.animation({ leaf = "fadeOut",       enabled = true,  speed = 1.46, bezier = "almostLinear" })
 hl.animation({ leaf = "fade",          enabled = true,  speed = 3.03, bezier = "quick" })
 hl.animation({ leaf = "layers",        enabled = true,  speed = 3.81, bezier = "easeOutQuint" })
-hl.animation({ leaf = "layersIn",      enabled = true,  speed = 4.2,  spring = "popBounce",    style = "popin 90%" })
+hl.animation({ leaf = "layersIn",      enabled = true,  speed = 4.2,  spring = "layerSnap",    style = "popin 90%" })
 hl.animation({ leaf = "layersOut",     enabled = true,  speed = 1.8,  bezier = "quick",        style = "popin 90%" })
 hl.animation({ leaf = "fadeLayersIn",  enabled = true,  speed = 1.79, bezier = "almostLinear" })
 hl.animation({ leaf = "fadeLayersOut", enabled = true,  speed = 1.39, bezier = "almostLinear" })
@@ -745,11 +697,24 @@ local mainMod = "SUPER" -- Sets "Windows" key as main modifier
 hl.bind(mainMod .. " + Q", hl.dsp.window.close())
 hl.bind(mainMod .. " + T", hl.dsp.exec_cmd(terminal))
 hl.bind(mainMod .. " + B", hl.dsp.exec_cmd(browser))
-local closeWindowBind = hl.bind(mainMod .. " + C", hl.dsp.window.close())
--- closeWindowBind:set_enabled(false)
 hl.bind(mainMod .. " + M", hl.dsp.exec_cmd("command -v hyprshutdown >/dev/null 2>&1 && hyprshutdown || hyprctl dispatch 'hl.dsp.exit()'"))
 hl.bind(mainMod .. " + E", hl.dsp.exec_cmd(fileManager))
-hl.bind(mainMod .. " + V", hl.dsp.window.float({ action = "toggle" }))
+hl.bind(mainMod .. " + SHIFT + V", hl.dsp.window.float({ action = "toggle" }))
+-- Lock the screen with the PinkDark Hyprlock (time, date, weather, password).
+hl.bind(mainMod .. " + L", hl.dsp.exec_cmd("hyprlock"))
+
+-- Clipboard history (cliphist + rofi-wayland, PinkDark frosted glass) on Super + V.
+-- Remembers the active window class so the picked item is pasted into the field
+-- (Ctrl+V, or Ctrl+Shift+V in terminal emulators).
+hl.bind(mainMod .. " + V", hl.dsp.exec_cmd([[sh -c 'AW_CLASS=$(hyprctl -j activewindow 2>/dev/null | jq -r ".class // empty" 2>/dev/null); export AW_CLASS; exec rofi -show clipboard -modi "clipboard:bash $HOME/.config/rofi/scripts/clipboard.sh" -theme "$HOME/.config/rofi/pinkdark.rasi" -show-icons -i']]))
+
+-- Screenshots (Hyprshot, frozen selection, re-entry guarded by flock):
+-- Print          -> select region (frozen), copy PNG to clipboard only
+-- Print + Insert -> select region (frozen), save PNG to ~/Pictures/Screenshots only
+local shot = "sh ~/.config/hypr/scripts/hyprshot-arch-uwu.sh"
+hl.bind("Print", hl.dsp.exec_cmd(shot .. " copy"), { release = true })
+hl.bind("Print + Insert", hl.dsp.exec_cmd(shot .. " save"), { separate = true })
+hl.bind("Insert + Print", hl.dsp.exec_cmd(shot .. " save"), { separate = true })
 hl.bind(mainMod .. " + R", hl.dsp.exec_cmd(menu))
 hl.bind(mainMod .. " + Space", hl.dsp.exec_cmd(menu))
 hl.bind(mainMod .. " + P", hl.dsp.window.pseudo())
@@ -769,9 +734,10 @@ for i = 1, 10 do
     hl.bind(mainMod .. " + SHIFT + " .. key,     hl.dsp.window.move({ workspace = i }))
 end
 
--- Example special workspace (scratchpad)
-hl.bind(mainMod .. " + S",         hl.dsp.workspace.toggle_special("magic"))
-hl.bind(mainMod .. " + SHIFT + S", hl.dsp.window.move({ workspace = "special:magic" }))
+-- Example special workspace (scratchpad). Moved from S to grave (ё),
+-- because Super+S now moves a window down one layer in pinktiers.
+hl.bind(mainMod .. " + grave",         hl.dsp.workspace.toggle_special("magic"))
+hl.bind(mainMod .. " + SHIFT + grave", hl.dsp.window.move({ workspace = "special:magic" }))
 
 -- Move the focused window sideways to the monitor on the left (mainMod + Ctrl)
 -- or on the right (mainMod + Alt). Hold Super and tap Ctrl / Alt.
@@ -794,7 +760,7 @@ local function move_window_to_monitor(dir)
         local ws = target.active_workspace.id or target.active_workspace.name
         if ws then
             hl.dispatch(hl.dsp.window.move({ workspace = ws }))
-            hl.dispatch(hl.dsp.layout("tier active"))
+            hl.dispatch(hl.dsp.layout("active"))
         end
     end
 end
@@ -806,15 +772,22 @@ hl.bind(mainMod .. " + ALT + Alt_R",      function() move_window_to_monitor(1) e
 
 -- After a move/focus change the active window must be visible in pinktiers.
 hl.on("window.active", function()
-    hl.dispatch(hl.dsp.layout("tier active"))
+    hl.dispatch(hl.dsp.layout("active"))
 end)
 hl.on("window.move_to_workspace", function()
-    hl.dispatch(hl.dsp.layout("tier active"))
+    hl.dispatch(hl.dsp.layout("active"))
 end)
 
--- Move the focused window between vertical tiers with mainMod + scroll
-hl.bind(mainMod .. " + mouse_down", hl.dsp.layout("tier down"))
-hl.bind(mainMod .. " + mouse_up",   hl.dsp.layout("tier up"))
+-- pinktiers layers: Super + wheel switches layers (empty ones too).
+hl.bind(mainMod .. " + mouse_down", hl.dsp.layout("layer down"))
+hl.bind(mainMod .. " + mouse_up",   hl.dsp.layout("layer up"))
+
+-- Super + W moves the visible window up one layer (3 -> 2) or, on an empty
+-- layer, pulls the nearest window from below into the current layer.
+-- Super + S moves the visible window down one layer (1 -> 2) or, on an empty
+-- layer, pulls the nearest window from above into the current layer.
+hl.bind(mainMod .. " + W", hl.dsp.layout("window up"))
+hl.bind(mainMod .. " + S", hl.dsp.layout("window down"))
 
 -- Move/resize windows with mainMod + LMB/RMB and dragging
 hl.bind(mainMod .. " + mouse:272", hl.dsp.window.drag(),   { mouse = true })
@@ -897,14 +870,28 @@ hl.layer_rule({
     blur_popups  = true,
     ignore_alpha = 0,
 })
--- Frosted glass и пружинящее появление для уведомлений (dunst)
+-- Frosted glass и выезд из-за правого края монитора с пружинным доводчиком
+-- для уведомлений (SwayNC).
 hl.layer_rule({
-    name         = "dunst-effects",
-    match        = { namespace = "^notifications$" },
+    name         = "swaync-effects",
+    match        = { namespace = "^swaync" },
     blur         = true,
     blur_popups  = true,
     ignore_alpha = 0.05,
-    animation    = "popin 62%",
+    animation    = "slide right",
+})
+
+
+-- Frosted glass для буфера обмена (rofi-wayland), как у kitty
+hl.layer_rule({
+    name         = "rofi-blur",
+    match        = { namespace = "^rofi$" },
+    blur         = true,
+    blur_popups  = true,
+    ignore_alpha = 0.05,
+    -- rofi slides in from below the monitor edge and settles with a small
+    -- spring overshoot (layerSnap), instead of appearing out of nowhere.
+    animation    = "slide bottom",
 })
 
 -- Hyprland-run windowrule
@@ -916,10 +903,12 @@ hl.window_rule({
     float = true,
 })
 
--- Slightly frosted glass / translucent for all regular windows.
--- Third value is fullscreen opacity: fullscreen windows stay fully opaque.
+-- Frosted glass for all regular windows. The focused window is almost
+-- opaque, unfocused windows drop to 55% so the wallpaper shows through while
+-- blur and the pink border keep them readable. Third value is fullscreen
+-- opacity: fullscreen windows stay fully opaque.
 hl.window_rule({
     name    = "frosted-all-windows",
     match   = { class = ".*" },
-    opacity = "0.94 0.90 1.0",
+    opacity = "0.96 0.55 1.0",
 })
